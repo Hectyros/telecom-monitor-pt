@@ -1,5 +1,6 @@
 import json
 import os
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -83,7 +84,6 @@ def fetch_ripe_probes(op_name, asn):
     for p in data.get("results", []):
         status_info = p.get("status", {})
         status_name = status_info.get("name", "Unknown")
-        # Ignorar sondas abandonadas ou desativadas definitivamente
         if status_name in ("Abandoned", "Written Off"):
             continue
         geom = p.get("geometry", {})
@@ -121,9 +121,36 @@ def fetch_google_news_rss():
     return items
 
 
+def get_available_gemini_model():
+    """Pergunta à API do Gemini qual o melhor modelo disponível para generateContent."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models?key={GEMINI_API_KEY}"
+    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+
+    candidates = []
+    for m in data.get("models", []):
+        methods = m.get("supportedGenerationMethods", [])
+        if "generateContent" in methods:
+            name = m.get("name", "")  # ex: "models/gemini-2.5-flash"
+            candidates.append(name)
+
+    # Preferência por modelos flash rápidos e gratuitos
+    for preferred in ("flash-lite", "flash"):
+        for c in candidates:
+            if preferred in c.lower() and "image" not in c.lower() and "audio" not in c.lower():
+                return c
+
+    if candidates:
+        return candidates[0]
+    raise RuntimeError("Nenhum modelo Gemini com generateContent disponível para esta API Key.")
+
+
 def analyze_news_with_gemini(news_items):
     if not GEMINI_API_KEY or not news_items:
         return []
+
+    model_name = get_available_gemini_model()
 
     prompt = (
         "És um analista de redes de telecomunicações em Portugal. "
@@ -142,7 +169,7 @@ def analyze_news_with_gemini(news_items):
         "Notícias:\n" + json.dumps(news_items, ensure_ascii=False)
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/{model_name}:generateContent?key={GEMINI_API_KEY}"
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
@@ -153,8 +180,12 @@ def analyze_news_with_gemini(news_items):
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        resp_data = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Modelo {model_name} devolveu HTTP {e.code}: {err_body[:300]}")
 
     text = resp_data["candidates"][0]["content"]["parts"][0]["text"]
     parsed = json.loads(text)
