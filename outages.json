@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-18T16:53:16.351244+00:00",
+  "updated_at": "2026-12-18T16:56:48.818142+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 82,
@@ -746,7 +746,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 404: Not Found"
-  ]
+  "errors": []
 }
