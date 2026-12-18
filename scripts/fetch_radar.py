@@ -83,7 +83,8 @@ def fetch_ripe_probes(op_name, asn):
     for p in data.get("results", []):
         status_info = p.get("status", {})
         status_name = status_info.get("name", "Unknown")
-        if status_name == "Abandoned":
+        # Ignorar sondas abandonadas ou desativadas definitivamente
+        if status_name in ("Abandoned", "Written Off"):
             continue
         geom = p.get("geometry", {})
         coords = geom.get("coordinates") or [None, None]
@@ -141,7 +142,7 @@ def analyze_news_with_gemini(news_items):
         "Notícias:\n" + json.dumps(news_items, ensure_ascii=False)
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={GEMINI_API_KEY}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
