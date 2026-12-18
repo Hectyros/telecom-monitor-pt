@@ -23,9 +23,13 @@ def fetch_operator(op_name, asn):
         "format": "json",
     })
     url = f"https://api.cloudflare.com/client/v4/radar/annotations/outages?{params}"
-    req = urllib.request.Request(
+      req = urllib.request.Request(
         url,
-        headers={"Authorization": f"Bearer {CF_API_TOKEN}"},
+        headers={
+            "Authorization": f"Bearer {CF_API_TOKEN}",
+            "User-Agent": "telecom-monitor-pt/1.0",
+            "Accept": "application/json",
+        },
     )
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
