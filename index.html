@@ -31,6 +31,7 @@
   </script>
   <style>
     .leaflet-container { background: #0f172a; font-family: inherit; }
+    .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: #111827;
       color: #f1f5f9;
@@ -297,11 +298,11 @@
     let districtChart = null;
     let revenueChart = null;
 
-    // Inicializar Mapa Leaflet
+    // Inicializar Mapa Leaflet com OpenStreetMap (sem API Key)
     const map = L.map('map', { zoomControl: true }).setView([39.6, -8.0], 7);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      maxZoom: 18
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
     }).addTo(map);
     const markersLayer = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 45 });
     map.addLayer(markersLayer);
@@ -548,7 +549,6 @@
 
       for (const r of filteredCache) {
         if (!r.lat || !r.lon || (r.lat === 0 && r.lon === 0)) continue;
-        // Limitar ao território de Portugal (Continental e Ilhas)
         if (r.lat < 32 || r.lat > 43 || r.lon < -32 || r.lon > -5) continue;
 
         let color = '#34d399';
