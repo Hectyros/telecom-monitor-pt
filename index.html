@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Telecom PT — Quebras de Rede & Carteira</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0b0f19',
+            card: '#111827',
+            border: '#1f2937'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bg text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Cabeçalho -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
+        <p class="text-sm text-slate-400">
+          Telemetria Cloudflare Radar (ASNs nacionais) + base ANACOM + cruzamento local de carteira
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="syncStatus" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          A ler outages.json...
+        </span>
+        <button onclick="loadOutages()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          Atualizar Dados
+        </button>
+        <button onclick="downloadTemplate()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          Template CSV
+        </button>
+        <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer transition">
+          Importar Carteira CSV
+          <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="handleCSVUpload(event)" />
+        </label>
+        <button onclick="exportRiskCSV()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Exportar Risco CSV
+        </button>
+      </div>
+    </header>
+
+    <!-- KPIs -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes na Carteira</div>
+        <div id="kpiTotalClients" class="text-2xl font-bold mt-1">0</div>
+        <div id="kpiDataMode" class="text-xs text-slate-500 mt-1">Carteira de demonstração</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes em Risco Elevado</div>
+        <div id="kpiHighRisk" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+        <div class="text-xs text-slate-500 mt-1">Score ≥ 60 / 100</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Receita Mensal Exposta</div>
+        <div id="kpiRevenueAtRisk" class="text-2xl font-bold text-amber-400 mt-1">€0</div>
+        <div class="text-xs text-slate-500 mt-1">Soma dos clientes em risco elevado</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Incidentes Radar (7 dias)</div>
+        <div id="kpiOutages" class="text-2xl font-bold text-sky-400 mt-1">0</div>
+        <div id="kpiActiveOutages" class="text-xs text-slate-500 mt-1">0 em curso</div>
+      </div>
+    </section>
+
+    <!-- Incidentes Reais (Cloudflare Radar) -->
+    <section class="bg-card border border-border rounded-xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Incidentes Detetados (Cloudflare Radar)</h2>
+        <span id="lastUpdated" class="text-xs text-slate-400">—</span>
+      </div>
+      <div id="outagesErrorBox" class="hidden text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg p-3"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-border">
+            <tr>
+              <th class="py-2 pr-3">Operador</th>
+              <th class="py-2 pr-3">ASN</th>
+              <th class="py-2 pr-3">Início (UTC)</th>
+              <th class="py-2 pr-3">Estado</th>
+              <th class="py-2 pr-3">Causa / Âmbito</th>
+              <th class="py-2">Descrição</th>
+            </tr>
+          </thead>
+          <tbody id="outagesTableBody" class="divide-y divide-border/60">
+            <tr><td colspan="6" class="py-4 text-center text-slate-500">Sem dados carregados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Gráficos -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-card border border-border rounded-xl p-4">
+        <h2 class="text-sm font-semibold text-white mb-3">Risco Médio por Operador</h2>
+        <div class="h-64"><canvas id="operatorChart"></canvas></div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <h2 class="text-sm font-semibold text-white mb-3">Clientes em Risco por Distrito (Top 10)</h2>
+        <div class="h-64"><canvas id="districtChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Tabela de Carteira -->
+    <section class="bg-card border border-border rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <h2 class="text-sm font-semibold text-white">Carteira de Clientes — Cruzamento de Risco</h2>
+        <div class="flex flex-wrap gap-2">
+          <input id="searchInput" type="text" placeholder="Pesquisar cliente ou distrito..." oninput="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500" />
+          <select id="operatorFilter" onchange="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="">Todos os Operadores</option>
+            <option value="MEO">MEO</option>
+            <option value="NOS">NOS</option>
+            <option value="Vodafone">Vodafone</option>
+            <option value="DIGI">DIGI</option>
+          </select>
+          <select id="riskFilter" onchange="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="">Todos os Riscos</option>
+            <option value="elevado">Elevado (≥60)</option>
+            <option value="medio">Médio (35-59)</option>
+            <option value="baixo">Baixo (&lt;35)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="text-slate-400 border-b border-border">
+            <tr>
+              <th class="py-2 pr-3">Cliente</th>
+              <th class="py-2 pr-3">Operador</th>
+              <th class="py-2 pr-3">Distrito</th>
+              <th class="py-2 pr-3">Serviço</th>
+              <th class="py-2 pr-3 text-right">Mensalidade</th>
+              <th class="py-2 pr-3 text-center">Score Risco</th>
+              <th class="py-2">Fatores</th>
+            </tr>
+          </thead>
+          <tbody id="clientsTableBody" class="divide-y divide-border/60"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    // Base estatística ANACOM (reclamações por 1.000 clientes / peso distrital)
+    const ANACOM_OPERATOR_BASE = {
+      "DIGI": 38,
+      "NOS": 30,
+      "MEO": 22,
+      "Vodafone": 22
+    };
+
+    const ANACOM_DISTRICT_WEIGHT = {
+      "Leiria": 22,
+      "Lisboa": 14,
+      "Porto": 13,
+      "Setúbal": 14,
+      "Faro": 15,
+      "Coimbra": 12,
+      "Braga": 11,
+      "Aveiro": 11,
+      "Santarém": 15,
+      "Viseu": 10
+    };
+
+    // Carteira de demonstração (substituída ao importar CSV)
+    let clients = [
+      { cliente: "Demo — Clínica Central", operador: "NOS", distrito: "Leiria", servico: "Fibra + Voz", receita: 185 },
+      { cliente: "Demo — Logística Sul", operador: "DIGI", distrito: "Setúbal", servico: "Fibra", receita: 90 },
+      { cliente: "Demo — Hotel Mar Azul", operador: "MEO", distrito: "Faro", servico: "Fibra Empresarial", receita: 420 },
+      { cliente: "Demo — Escritório Norte", operador: "Vodafone", distrito: "Porto", servico: "Fibra", receita: 140 },
+      { cliente: "Demo — Oficina Silva", operador: "NOS", distrito: "Lisboa", servico: "Fibra + TV", receita: 110 },
+      { cliente: "Demo — Farmácia Nova", operador: "MEO", distrito: "Coimbra", servico: "Fibra", receita: 95 },
+      { cliente: "Demo — Padaria Rio", operador: "DIGI", distrito: "Santarém", servico: "Fibra", receita: 65 },
+      { cliente: "Demo — Armazém Tejo", operador: "NOS", distrito: "Setúbal", servico: "Fibra Empresarial", receita: 310 }
+    ];
+
+    let outages = [];
+    let operatorChart = null;
+    let districtChart = null;
+
+    async function loadOutages() {
+      const statusEl = document.getElementById('syncStatus');
+      const errBox = document.getElementById('outagesErrorBox');
+      errBox.classList.add('hidden');
+
+      try {
+        const res = await fetch('./outages.json?t=' + Date.now());
+        if (!res.ok) throw new Error(`HTTP ${res.status} (ainda não correste o GitHub Actions?)`);
+        const data = await res.json();
+
+        outages = Array.isArray(data.outages) ? data.outages : [];
+        const updated = data.updated_at ? new Date(data.updated_at).toLocaleString('pt-PT') : '—';
+        document.getElementById('lastUpdated').textContent = `Última recolha: ${updated}`;
+
+        if (data.errors && data.errors.length > 0) {
+          errBox.textContent = 'Avisos na recolha: ' + data.errors.join(' | ');
+          errBox.classList.remove('hidden');
+          statusEl.textContent = 'Ligado com avisos';
+          statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
+        } else {
+          statusEl.textContent = 'Cloudflare Radar Sincronizado';
+          statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
+        }
+      } catch (e) {
+        outages = [];
+        statusEl.textContent = 'Sem outages.json';
+        statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
+        errBox.textContent = `Não foi possível ler ./outages.json: ${e.message}`;
+        errBox.classList.remove('hidden');
+      }
+
+      renderOutages();
+      renderAll();
+    }
+
+    function calculateClientRisk(client) {
+      const opKey = Object.keys(ANACOM_OPERATOR_BASE).find(k => k.toLowerCase() === (client.operador || '').trim().toLowerCase()) || 'MEO';
+      let score = ANACOM_OPERATOR_BASE[opKey] || 20;
+      const factors = [`ANACOM ${opKey}`];
+
+      const distWeight = ANACOM_DISTRICT_WEIGHT[client.distrito] ?? 8;
+      score += distWeight;
+      if (distWeight >= 14) factors.push(`Zona ${client.distrito}`);
+
+      const opOutages = outages.filter(o => (o.operator || '').toLowerCase() === opKey.toLowerCase());
+      const activeCount = opOutages.filter(o => !o.date_end).length;
+      const recentCount = opOutages.length;
+
+      if (activeCount > 0) {
+        score += 35;
+        factors.push(`${activeCount} falha ativa Radar`);
+      } else if (recentCount > 0) {
+        score += Math.min(25, recentCount * 10);
+        factors.push(`${recentCount} falha(s) 7d Radar`);
+      }
+
+      score = Math.min(100, Math.round(score));
+      return { score, factors: factors.join(' • '), opKey };
+    }
+
+    function renderOutages() {
+      const tbody = document.getElementById('outagesTableBody');
+      const active = outages.filter(o => !o.date_end).length;
+      document.getElementById('kpiOutages').textContent = outages.length;
+      document.getElementById('kpiActiveOutages').textContent = `${active} em curso`;
+
+      if (outages.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Sem incidentes registados pelo Cloudflare Radar nos últimos 7 dias (excelente sinal ou ainda sem recolha).</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = outages.map(o => {
+        const isActive = !o.date_end;
+        const badge = isActive
+          ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">Ativa</span>'
+          : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Resolvida</span>';
+        const start = o.date_start ? new Date(o.date_start).toLocaleString('pt-PT') : '—';
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 pr-3 font-medium text-white">${o.operator || '—'}</td>
+            <td class="py-2 pr-3 text-slate-400">AS${o.asn || '—'}</td>
+            <td class="py-2 pr-3 text-slate-300">${start}</td>
+            <td class="py-2 pr-3">${badge}</td>
+            <td class="py-2 pr-3 text-slate-300">${o.scope || '—'}</td>
+            <td class="py-2 text-slate-400">${o.description || '—'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderClients() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const opFilter = document.getElementById('operatorFilter').value.toLowerCase();
+      const riskFilter = document.getElementById('riskFilter').value;
+
+      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) }));
+
+      const filtered = enriched.filter(c => {
+        if (search && !(c.cliente.toLowerCase().includes(search) || (c.distrito || '').toLowerCase().includes(search))) return false;
+        if (opFilter && c.opKey.toLowerCase() !== opFilter) return false;
+        if (riskFilter === 'elevado' && c.score < 60) return false;
+        if (riskFilter === 'medio' && (c.score < 35 || c.score >= 60)) return false;
+        if (riskFilter === 'baixo' && c.score >= 35) return false;
+        return true;
+      }).sort((a, b) => b.score - a.score);
+
+      const tbody = document.getElementById('clientsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-500">Nenhum cliente encontrado com os filtros atuais.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(c => {
+        let badgeClass = 'bg-emerald-950 text-emerald-300 border-emerald-800';
+        if (c.score >= 60) badgeClass = 'bg-rose-950 text-rose-300 border-rose-800';
+        else if (c.score >= 35) badgeClass = 'bg-amber-950 text-amber-300 border-amber-800';
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 pr-3 font-medium text-white">${c.cliente}</td>
+            <td class="py-2 pr-3 text-slate-300">${c.opKey}</td>
+            <td class="py-2 pr-3 text-slate-300">${c.distrito || '—'}</td>
+            <td class="py-2 pr-3 text-slate-400">${c.servico || '—'}</td>
+            <td class="py-2 pr-3 text-right text-slate-200">€${Number(c.receita || 0).toFixed(2)}</td>
+            <td class="py-2 pr-3 text-center">
+              <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badgeClass}">${c.score}</span>
+            </td>
+            <td class="py-2 text-slate-400">${c.factors}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderKPIsAndCharts() {
+      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) }));
+      const highRisk = enriched.filter(c => c.score >= 60);
+      const revAtRisk = highRisk.reduce((sum, c) => sum + Number(c.receita || 0), 0);
+
+      document.getElementById('kpiTotalClients').textContent = enriched.length;
+      document.getElementById('kpiHighRisk').textContent = highRisk.length;
+      document.getElementById('kpiRevenueAtRisk').textContent = `€${revAtRisk.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
+
+      // Gráfico por Operador
+      const ops = ['MEO', 'NOS', 'Vodafone', 'DIGI'];
+      const avgScores = ops.map(op => {
+        const list = enriched.filter(c => c.opKey === op);
+        if (!list.length) return 0;
+        return Math.round(list.reduce((s, x) => s + x.score, 0) / list.length);
+      });
+
+      if (operatorChart) operatorChart.destroy();
+      operatorChart = new Chart(document.getElementById('operatorChart'), {
+        type: 'bar',
+        data: {
+          labels: ops,
+          datasets: [{
+            label: 'Score Médio de Risco',
+            data: avgScores,
+            backgroundColor: ['#38bdf8', '#f59e0b', '#f43f5e', '#a855f7'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#1f2937' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Gráfico por Distrito
+      const distMap = {};
+      enriched.forEach(c => {
+        const d = c.distrito || 'Outro';
+        if (!distMap[d]) distMap[d] = 0;
+        if (c.score >= 35) distMap[d] += 1;
+      });
+      const distEntries = Object.entries(distMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+      if (districtChart) districtChart.destroy();
+      districtChart = new Chart(document.getElementById('districtChart'), {
+        type: 'bar',
+        data: {
+          labels: distEntries.map(e => e[0]),
+          datasets: [{
+            label: 'Clientes em Risco Médio/Elevado',
+            data: distEntries.map(e => e[1]),
+            backgroundColor: '#10b981',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0, color: '#94a3b8' }, grid: { color: '#1f2937' } },
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function renderAll() {
+      renderKPIsAndCharts();
+      renderClients();
+    }
+
+    function handleCSVUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return;
+        const sep = lines[0].includes(';') ? ';' : ',';
+        const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
+
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
+          const row = {};
+          headers.forEach((h, idx) => row[h] = cols[idx] || '');
+          parsed.push({
+            cliente: row.cliente || row.nome || `Cliente ${i}`,
+            operador: row.operador || 'MEO',
+            distrito: row.distrito || 'Lisboa',
+            servico: row.servico || 'Fibra',
+            receita: parseFloat((row.receita || row.mensalidade || '0').replace(',', '.')) || 0
+          });
+        }
+        if (parsed.length > 0) {
+          clients = parsed;
+          document.getElementById('kpiDataMode').textContent = `Carteira importada (${file.name})`;
+          renderAll();
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadTemplate() {
+      const csv = 'cliente;operador;distrito;servico;receita\nExemplo Empresa Lda;MEO;Setúbal;Fibra;150\nExemplo Loja;NOS;Leiria;Fibra + Voz;120';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'template_carteira_telecom.csv';
+      a.click();
+    }
+
+    function exportRiskCSV() {
+      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) })).sort((a, b) => b.score - a.score);
+      const header = 'cliente;operador;distrito;servico;receita;score_risco;fatores';
+      const rows = enriched.map(c => `${c.cliente};${c.opKey};${c.distrito};${c.servico};${c.receita};${c.score};"${c.factors}"`);
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'carteira_risco_telecom.csv';
+      a.click();
+    }
+
+    loadOutages();
+  </script>
+</body>
+</html>
