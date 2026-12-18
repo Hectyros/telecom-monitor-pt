@@ -120,10 +120,19 @@
             <input type="checkbox" id="showOoklaMobile" onchange="renderSpeedLayer()" class="rounded border-slate-700 bg-slate-900 text-amber-500" />
             Ookla Móvel
           </label>
-          <span class="text-slate-500">|</span>
-          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Crítico / &lt;30M</span>
-          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Avarias / 30–99M</span>
-          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> OK / ≥100M</span>
+          <span class="text-slate-600">|</span>
+          <label class="flex items-center gap-1.5 cursor-pointer text-rose-300">
+            <input type="checkbox" id="mapFilterCritical" checked onchange="applyMapLevelFilters()" class="rounded border-slate-700 bg-slate-900 text-rose-500" />
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Crítico / &lt;30M
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-amber-300">
+            <input type="checkbox" id="mapFilterWarning" checked onchange="applyMapLevelFilters()" class="rounded border-slate-700 bg-slate-900 text-amber-400" />
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Avarias / 30–99M
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer text-emerald-300">
+            <input type="checkbox" id="mapFilterOk" checked onchange="applyMapLevelFilters()" class="rounded border-slate-700 bg-slate-900 text-emerald-400" />
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> OK / ≥100M
+          </label>
           <span id="mapPointsCount" class="text-slate-300 font-medium">0 clientes</span>
         </div>
       </div>
@@ -331,6 +340,11 @@
       return num;
     }
 
+    function applyMapLevelFilters() {
+      renderSpeedLayer();
+      renderMap();
+    }
+
     async function loadAllTelemetry() {
       const statusEl = document.getElementById('syncStatus');
       const errBox = document.getElementById('outagesErrorBox');
@@ -421,20 +435,28 @@
       speedLayer.clearLayers();
       const showFixed = document.getElementById('showOoklaFixed').checked;
       const showMobile = document.getElementById('showOoklaMobile').checked;
+      const allowCritical = document.getElementById('mapFilterCritical').checked;
+      const allowWarning = document.getElementById('mapFilterWarning').checked;
+      const allowOk = document.getElementById('mapFilterOk').checked;
       const ok = speedData.ookla || {};
 
       const drawTiles = (tiles, label) => {
         (tiles || []).forEach(t => {
-          let color = '#34d399'; // >= 100 Mbps
-          if (t.d_mbps < 30) color = '#f43f5e';
-          else if (t.d_mbps < 100) color = '#fbbf24';
+          let color = '#34d399';
+          let level = 'ok';
+          if (t.d_mbps < 30) { color = '#f43f5e'; level = 'critical'; }
+          else if (t.d_mbps < 100) { color = '#fbbf24'; level = 'warning'; }
+
+          if (level === 'critical' && !allowCritical) return;
+          if (level === 'warning' && !allowWarning) return;
+          if (level === 'ok' && !allowOk) return;
 
           const circle = L.circle([t.lat, t.lon], {
             radius: 380,
             color: color,
             weight: 0.5,
             fillColor: color,
-            fillOpacity: 0.35
+            fillOpacity: 0.4
           });
           circle.bindPopup(`
             <div style="min-width:170px;font-size:12px;line-height:1.45;">
@@ -700,6 +722,9 @@
 
     function renderMap() {
       markersLayer.clearLayers();
+      const allowCritical = document.getElementById('mapFilterCritical').checked;
+      const allowWarning = document.getElementById('mapFilterWarning').checked;
+      const allowOk = document.getElementById('mapFilterOk').checked;
       const markers = [];
 
       for (const r of filteredCache) {
@@ -707,8 +732,13 @@
         if (r.lat < 32 || r.lat > 43 || r.lon < -32 || r.lon > -5) continue;
 
         let color = '#34d399';
-        if (r.incidents >= 3) color = '#f43f5e';
-        else if (r.incidents >= 1) color = '#fbbf24';
+        let level = 'ok';
+        if (r.incidents >= 3) { color = '#f43f5e'; level = 'critical'; }
+        else if (r.incidents >= 1) { color = '#fbbf24'; level = 'warning'; }
+
+        if (level === 'critical' && !allowCritical) continue;
+        if (level === 'warning' && !allowWarning) continue;
+        if (level === 'ok' && !allowOk) continue;
 
         const marker = L.circleMarker([r.lat, r.lon], {
           radius: 6,
