@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitor Telecom PT — Carteira NOS & Radar</title>
+  <title>Monitor Telecom PT — Carteira NOS, Radar & Histórico</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -47,15 +47,15 @@
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
         <p class="text-sm text-slate-400">
-          Cloudflare Radar (ASNs PT) + Base ANACOM + Mapa & Carteira NOS / Prospects (processamento local)
+          Cloudflare Radar + RIPE Atlas + Histórico IA (Google News / Gemini) + Carteira Local
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span id="syncStatus" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-          A ler outages.json...
+          A sincronizar...
         </span>
-        <button onclick="loadOutages()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Atualizar Radar
+        <button onclick="loadAllTelemetry()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
+          Atualizar Dados
         </button>
         <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer transition">
           Importar Excel / CSV
@@ -68,66 +68,85 @@
     </header>
 
     <!-- KPIs -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Registos (Filtro Atual)</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Registos (Filtro)</div>
         <div id="kpiTotalClients" class="text-2xl font-bold mt-1">0</div>
         <div id="kpiDataMode" class="text-xs text-slate-500 mt-1">Carteira de demonstração</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
         <div class="text-xs text-slate-400 uppercase tracking-wider">Risco Elevado (≥60)</div>
         <div id="kpiHighRisk" class="text-2xl font-bold text-rose-400 mt-1">0</div>
-        <div id="kpiHighRiskSub" class="text-xs text-slate-500 mt-1">Com base em Radar + ANACOM</div>
+        <div class="text-xs text-slate-500 mt-1">Radar + ANACOM + Hist.</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Mensalidade L2B Exposta</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Mensalidade Exposta</div>
         <div id="kpiRevenueAtRisk" class="text-2xl font-bold text-amber-400 mt-1">€0</div>
         <div id="kpiRevenueTotal" class="text-xs text-slate-500 mt-1">Total filtrado: €0</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Incidentes Radar (7 dias)</div>
-        <div id="kpiOutages" class="text-2xl font-bold text-sky-400 mt-1">0</div>
-        <div id="kpiActiveOutages" class="text-xs text-slate-500 mt-1">0 em curso</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Sondas RIPE Atlas</div>
+        <div id="kpiRipeProbes" class="text-2xl font-bold text-cyan-400 mt-1">0</div>
+        <div id="kpiRipeSub" class="text-xs text-slate-500 mt-1">0 ligadas / 0 offline</div>
+      </div>
+      <div class="bg-card border border-border rounded-xl p-4">
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Histórico (Eventos)</div>
+        <div id="kpiHistoryEvents" class="text-2xl font-bold text-purple-400 mt-1">0</div>
+        <div id="kpiOutagesSub" class="text-xs text-slate-500 mt-1">0 Radar (7d)</div>
       </div>
     </section>
 
     <!-- Mapa Geográfico Interativo -->
     <section class="bg-card border border-border rounded-xl p-4 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">Mapa Geográfico da Carteira (Sincronizado com Filtros)</h2>
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white">Mapa Geográfico (Carteira + Sondas RIPE Atlas)</h2>
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Elevado (≥60)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Médio (35–59)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Baixo (&lt;35)</span>
-          <span id="mapPointsCount" class="text-slate-300 font-medium">0 pontos válidos</span>
+          <label class="flex items-center gap-1.5 cursor-pointer text-slate-200">
+            <input type="checkbox" id="showRipeLayer" checked onchange="renderRipeLayer()" class="rounded border-slate-700 bg-slate-900 text-cyan-500" />
+            Mostrar Sondas RIPE
+          </label>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Elevado</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Médio</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Baixo</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 border border-white inline-block"></span> Sonda ON</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500 border border-white inline-block"></span> Sonda OFF</span>
+          <span id="mapPointsCount" class="text-slate-300 font-medium">0 clientes</span>
         </div>
       </div>
-      <div id="map" class="w-full h-[420px] rounded-lg border border-border z-0"></div>
+      <div id="map" class="w-full h-[440px] rounded-lg border border-border z-0"></div>
     </section>
 
-    <!-- Incidentes Reais (Cloudflare Radar) -->
-    <section class="bg-card border border-border rounded-xl p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-white">Incidentes Detetados (Cloudflare Radar)</h2>
-        <span id="lastUpdated" class="text-xs text-slate-400">—</span>
+    <!-- Histórico Acumulado (RIPE + Google News / Gemini) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="bg-card border border-border rounded-xl p-4 space-y-3 lg:col-span-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Histórico de Incidentes Detetados (history.json)</h2>
+          <span id="lastUpdated" class="text-xs text-slate-400">—</span>
+        </div>
+        <div id="outagesErrorBox" class="hidden text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg p-3"></div>
+        <div class="overflow-x-auto max-h-64 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-400 border-b border-border sticky top-0 bg-card">
+              <tr>
+                <th class="py-2 pr-3">Data</th>
+                <th class="py-2 pr-3">Fonte</th>
+                <th class="py-2 pr-3">Operador</th>
+                <th class="py-2 pr-3">Zona (Distrito / Concelho / Freg.)</th>
+                <th class="py-2">Descrição</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-border/60">
+              <tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem eventos no histórico.</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div id="outagesErrorBox" class="hidden text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg p-3"></div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="text-slate-400 border-b border-border">
-            <tr>
-              <th class="py-2 pr-3">Operador</th>
-              <th class="py-2 pr-3">ASN</th>
-              <th class="py-2 pr-3">Início (UTC)</th>
-              <th class="py-2 pr-3">Estado</th>
-              <th class="py-2 pr-3">Causa / Âmbito</th>
-              <th class="py-2">Descrição</th>
-            </tr>
-          </thead>
-          <tbody id="outagesTableBody" class="divide-y divide-border/60">
-            <tr><td colspan="6" class="py-4 text-center text-slate-500">Sem dados carregados.</td></tr>
-          </tbody>
-        </table>
+
+      <div class="bg-card border border-border rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold text-white">Zonas com Mais Incidentes (Histórico)</h2>
+        <div id="topZonesList" class="space-y-2 text-xs text-slate-400">
+          <p class="py-4 text-center text-slate-500">O histórico acumular-se-á automaticamente ao longo dos dias.</p>
+        </div>
       </div>
     </section>
 
@@ -151,7 +170,6 @@
           <span id="filterSummary" class="text-xs text-slate-400">A mostrar 0 registos</span>
         </div>
 
-        <!-- Filtros -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
           <input id="searchInput" type="text" placeholder="NIF, Empresa, Concelho ou CP..." oninput="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500 lg:col-span-2" />
 
@@ -209,7 +227,6 @@
         </table>
       </div>
 
-      <!-- Paginação -->
       <div class="flex items-center justify-between pt-2 border-t border-border text-xs">
         <span id="pageInfo" class="text-slate-400">Página 1 de 1</span>
         <div class="flex gap-2">
@@ -292,6 +309,8 @@
     ];
 
     let outages = [];
+    let ripeProbes = [];
+    let historyEvents = [];
     let filteredCache = [];
     let currentPage = 1;
     const PAGE_SIZE = 50;
@@ -305,7 +324,9 @@
       maxZoom: 19
     }).addTo(map);
     const markersLayer = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 45 });
+    const ripeLayer = L.layerGroup();
     map.addLayer(markersLayer);
+    map.addLayer(ripeLayer);
 
     function normalizeDistrict(val) {
       let d = String(val || "").trim().toUpperCase();
@@ -329,70 +350,137 @@
       return num;
     }
 
-    async function loadOutages() {
+    async function loadAllTelemetry() {
       const statusEl = document.getElementById('syncStatus');
       const errBox = document.getElementById('outagesErrorBox');
       errBox.classList.add('hidden');
 
       try {
-        const res = await fetch('./outages.json?t=' + Date.now());
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
+        const [outRes, histRes] = await Promise.all([
+          fetch('./outages.json?t=' + Date.now()),
+          fetch('./history.json?t=' + Date.now())
+        ]);
 
-        outages = Array.isArray(data.outages) ? data.outages : [];
-        const updated = data.updated_at ? new Date(data.updated_at).toLocaleString('pt-PT') : '—';
+        if (!outRes.ok) throw new Error(`outages.json HTTP ${outRes.status}`);
+        const outData = await outRes.json();
+
+        outages = Array.isArray(outData.outages) ? outData.outages : [];
+        ripeProbes = Array.isArray(outData.ripe_probes) ? outData.ripe_probes : [];
+
+        const rs = outData.ripe_summary || {};
+        document.getElementById('kpiRipeProbes').textContent = rs.total_probes ?? ripeProbes.length;
+        document.getElementById('kpiRipeSub').textContent = `${rs.connected ?? 0} ligadas / ${rs.disconnected ?? 0} offline`;
+
+        const activeOut = outages.filter(o => !o.date_end).length;
+        document.getElementById('kpiOutagesSub').textContent = `${outages.length} Radar (${activeOut} ativas)`;
+
+        const updated = outData.updated_at ? new Date(outData.updated_at).toLocaleString('pt-PT') : '—';
         document.getElementById('lastUpdated').textContent = `Última recolha: ${updated}`;
 
-        if (data.errors && data.errors.length > 0) {
-          errBox.textContent = 'Avisos na recolha: ' + data.errors.join(' | ');
+        if (histRes.ok) {
+          const histData = await histRes.json();
+          historyEvents = Array.isArray(histData.events) ? histData.events : [];
+        } else {
+          historyEvents = [];
+        }
+        document.getElementById('kpiHistoryEvents').textContent = historyEvents.length.toLocaleString('pt-PT');
+
+        if (outData.errors && outData.errors.length > 0) {
+          errBox.textContent = 'Avisos na recolha: ' + outData.errors.join(' | ');
           errBox.classList.remove('hidden');
           statusEl.textContent = 'Ligado com avisos';
           statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
         } else {
-          statusEl.textContent = 'Cloudflare Radar Sincronizado';
+          statusEl.textContent = 'Radar + RIPE + IA Sincronizados';
           statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
         }
       } catch (e) {
-        outages = [];
-        statusEl.textContent = 'Sem outages.json';
+        statusEl.textContent = 'Erro de sincronização';
         statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
-        errBox.textContent = `Erro ao ler ./outages.json: ${e.message}`;
+        errBox.textContent = `Erro ao ler ficheiros JSON: ${e.message}`;
         errBox.classList.remove('hidden');
       }
 
-      renderOutages();
+      renderHistory();
+      renderRipeLayer();
       populateFilterDropdowns();
       resetAndRender();
     }
 
-    function renderOutages() {
-      const tbody = document.getElementById('outagesTableBody');
-      const active = outages.filter(o => !o.date_end).length;
-      document.getElementById('kpiOutages').textContent = outages.length;
-      document.getElementById('kpiActiveOutages').textContent = `${active} em curso`;
+    function renderHistory() {
+      const tbody = document.getElementById('historyTableBody');
+      const zonesEl = document.getElementById('topZonesList');
 
-      if (outages.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Sem incidentes registados pelo Cloudflare Radar nos últimos 7 dias.</td></tr>';
+      if (!historyEvents.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem incidentes gravados. O sistema verifica automaticamente de hora a hora.</td></tr>';
+        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Sem zonas com incidentes no histórico até ao momento.</p>';
         return;
       }
 
-      tbody.innerHTML = outages.map(o => {
-        const isActive = !o.date_end;
-        const badge = isActive
-          ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800">Ativa</span>'
-          : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">Resolvida</span>';
-        const start = o.date_start ? new Date(o.date_start).toLocaleString('pt-PT') : '—';
+      const sorted = [...historyEvents].reverse();
+      tbody.innerHTML = sorted.slice(0, 100).map(ev => {
+        const dt = ev.timestamp ? new Date(ev.timestamp).toLocaleString('pt-PT') : '—';
+        const srcBadge = ev.source === 'ripe_atlas'
+          ? '<span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">RIPE</span>'
+          : '<span class="px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">IA / News</span>';
+        const zoneParts = [ev.distrito, ev.concelho, ev.freguesia].filter(Boolean);
+        const zoneText = zoneParts.length ? zoneParts.join(' › ') : (ev.lat ? `${Number(ev.lat).toFixed(3)}, ${Number(ev.lon).toFixed(3)}` : 'Nacional');
+        const linkHtml = ev.link ? ` <a href="${ev.link}" target="_blank" class="text-sky-400 hover:underline">[fonte]</a>` : '';
+
         return `
           <tr class="hover:bg-slate-800/40">
-            <td class="py-2 pr-3 font-medium text-white">${o.operator || '—'}</td>
-            <td class="py-2 pr-3 text-slate-400">AS${o.asn || '—'}</td>
-            <td class="py-2 pr-3 text-slate-300">${start}</td>
-            <td class="py-2 pr-3">${badge}</td>
-            <td class="py-2 pr-3 text-slate-300">${o.scope || '—'}</td>
-            <td class="py-2 text-slate-400">${o.description || '—'}</td>
+            <td class="py-2 pr-3 text-slate-400 whitespace-nowrap">${dt}</td>
+            <td class="py-2 pr-3">${srcBadge}</td>
+            <td class="py-2 pr-3 font-medium text-white">${ev.operator || '—'}</td>
+            <td class="py-2 pr-3 text-slate-300">${zoneText}</td>
+            <td class="py-2 text-slate-400">${ev.description || '—'}${linkHtml}</td>
           </tr>
         `;
       }).join('');
+
+      const zoneCounts = {};
+      historyEvents.forEach(ev => {
+        const label = ev.freguesia || ev.concelho || ev.distrito;
+        if (!label) return;
+        const key = `${label} (${ev.operator || 'N/D'})`;
+        zoneCounts[key] = (zoneCounts[key] || 0) + 1;
+      });
+      const topZones = Object.entries(zoneCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      if (!topZones.length) {
+        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Eventos técnicos registados sem nome de concelho/freguesia ainda.</p>';
+      } else {
+        zonesEl.innerHTML = topZones.map(([z, c]) => `
+          <div class="flex items-center justify-between bg-slate-900/70 border border-border rounded-lg px-3 py-2">
+            <span class="text-slate-200 font-medium">${z}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800 font-semibold">${c}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderRipeLayer() {
+      ripeLayer.clearLayers();
+      const show = document.getElementById('showRipeLayer').checked;
+      if (!show || !ripeProbes.length) return;
+
+      ripeProbes.forEach(p => {
+        if (!p.lat || !p.lon) return;
+        const isConn = p.status === 'Connected';
+        const color = isConn ? '#22d3ee' : '#f97316';
+        const marker = L.rectangle(
+          [[p.lat - 0.012, p.lon - 0.015], [p.lat + 0.012, p.lon + 0.015]],
+          { color: '#ffffff', weight: 1, fillColor: color, fillOpacity: 0.9 }
+        );
+        marker.bindPopup(`
+          <div style="min-width:170px;font-size:12px;line-height:1.45;">
+            <div style="font-weight:700;color:#fff;">Sonda RIPE #${p.id}</div>
+            <div style="color:${color};font-weight:600;">${p.status}</div>
+            <div><b>Operador:</b> ${p.operator} (AS${p.asn})</div>
+            <div><b>Desde:</b> ${p.since ? new Date(p.since).toLocaleDateString('pt-PT') : '—'}</div>
+          </div>
+        `);
+        ripeLayer.addLayer(marker);
+      });
     }
 
     function handleFileUpload(event) {
@@ -477,6 +565,7 @@
       score += distWeight;
       if (distWeight >= 14) factors.push(`Zona ${row.distrito}`);
 
+      // Cloudflare Radar
       const relevantOutages = opKey === "OUTRO"
         ? outages.filter(o => (o.operator || "").toUpperCase() !== "NOS")
         : outages.filter(o => (o.operator || "").toUpperCase() === opKey);
@@ -488,6 +577,18 @@
       } else if (relevantOutages.length > 0) {
         score += Math.min(25, relevantOutages.length * 10);
         factors.push(`${relevantOutages.length} falha(s) 7d`);
+      }
+
+      // Histórico (Google News / Gemini) no concelho
+      if (row.concelho && row.concelho !== "—") {
+        const histHits = historyEvents.filter(ev =>
+          (ev.concelho || "").toUpperCase() === row.concelho &&
+          (opKey === "OUTRO" || (ev.operator || "").toUpperCase() === opKey)
+        ).length;
+        if (histHits > 0) {
+          score += Math.min(20, histHits * 7);
+          factors.push(`${histHits} inc. hist. ${row.concelho}`);
+        }
       }
 
       if (row.rgu_if > 0) {
@@ -579,7 +680,7 @@
       }
 
       markersLayer.addLayers(markers);
-      document.getElementById('mapPointsCount').textContent = `${markers.length.toLocaleString('pt-PT')} pontos válidos`;
+      document.getElementById('mapPointsCount').textContent = `${markers.length.toLocaleString('pt-PT')} clientes`;
 
       if (markers.length > 0 && markers.length <= 1500) {
         map.fitBounds(markersLayer.getBounds(), { padding: [30, 30], maxZoom: 12 });
@@ -719,7 +820,7 @@
       a.click();
     }
 
-    loadOutages();
+    loadAllTelemetry();
   </script>
 </body>
 </html>
