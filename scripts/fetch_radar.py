@@ -1,7 +1,7 @@
 import json
 import os
-import urllib.request
 import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 
 CF_API_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
@@ -14,6 +14,7 @@ OPERATORS = {
     "DIGI": 210118,
 }
 
+
 def fetch_operator(op_name, asn):
     params = urllib.parse.urlencode({
         "asn": asn,
@@ -23,7 +24,7 @@ def fetch_operator(op_name, asn):
         "format": "json",
     })
     url = f"https://api.cloudflare.com/client/v4/radar/annotations/outages?{params}"
-      req = urllib.request.Request(
+    req = urllib.request.Request(
         url,
         headers={
             "Authorization": f"Bearer {CF_API_TOKEN}",
@@ -50,6 +51,7 @@ def fetch_operator(op_name, asn):
         })
     return outages
 
+
 def main():
     now = datetime.now(timezone.utc).isoformat()
     all_outages = []
@@ -74,6 +76,7 @@ def main():
 
     with open(OUTPUT_FILE, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
+
 
 if __name__ == "__main__":
     main()
