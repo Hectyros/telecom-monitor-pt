@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitor Telecom PT — Histórico Real de Avarias por Zona</title>
+  <title>Monitor Telecom PT — Avarias Reais & Velocidade por Zona</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -47,7 +47,7 @@
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
         <p class="text-sm text-slate-400">
-          Histórico real de avarias por zona (Cloudflare Radar + RIPE Atlas + IA/News) — zero pontuação artificial
+          Histórico real de avarias por zona (Radar + RIPE + IA) & velocidade Ookla Open Data (Fixa / Móvel)
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -84,7 +84,7 @@
       <div class="bg-card border border-border rounded-xl p-4">
         <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes Afetados</div>
         <div id="kpiAffected" class="text-2xl font-bold text-rose-400 mt-1">0</div>
-        <div id="kpiAffectedSub" class="text-xs text-slate-500 mt-1">Em zonas com avarias</div>
+        <div class="text-xs text-slate-500 mt-1">Em zonas com avarias</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
         <div class="text-xs text-slate-400 uppercase tracking-wider">L2B em Risco (NOS)</div>
@@ -97,30 +97,37 @@
         <div id="kpiRipeSub" class="text-xs text-slate-500 mt-1">0 ligadas / 0 offline</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Avarias no Período</div>
-        <div id="kpiHistoryEvents" class="text-2xl font-bold text-purple-400 mt-1">0</div>
-        <div id="kpiOutagesSub" class="text-xs text-slate-500 mt-1">0 Radar (7d)</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Velocidade (Ookla)</div>
+        <div id="kpiOoklaCount" class="text-2xl font-bold text-emerald-400 mt-1">0</div>
+        <div id="kpiOoklaSub" class="text-xs text-slate-500 mt-1">Sem speed_data.json</div>
       </div>
     </section>
 
     <!-- Mapa Geográfico Interativo -->
     <section class="bg-card border border-border rounded-xl p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">Mapa Geográfico (Apenas Avarias Reais + Sondas RIPE Atlas)</h2>
-        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-          <label class="flex items-center gap-1.5 cursor-pointer text-slate-200">
+        <h2 class="text-sm font-semibold text-white">Mapa Geográfico (Carteira + Sondas RIPE + Velocidade Ookla)</h2>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+          <label class="flex items-center gap-1.5 cursor-pointer">
             <input type="checkbox" id="showRipeLayer" checked onchange="renderRipeLayer()" class="rounded border-slate-700 bg-slate-900 text-cyan-500" />
             Sondas RIPE
           </label>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Zona Crítica (≥3 avarias)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Com Avarias (1–2)</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Sem Registos</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 border border-white inline-block"></span> Sonda ON</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500 border border-white inline-block"></span> Sonda OFF</span>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="showOoklaFixed" onchange="renderSpeedLayer()" class="rounded border-slate-700 bg-slate-900 text-emerald-500" />
+            Ookla Fixa
+          </label>
+          <label class="flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="showOoklaMobile" onchange="renderSpeedLayer()" class="rounded border-slate-700 bg-slate-900 text-amber-500" />
+            Ookla Móvel
+          </label>
+          <span class="text-slate-500">|</span>
+          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Crítico / &lt;30M</span>
+          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Avarias / 30–99M</span>
+          <span class="flex items-center gap-1 text-slate-400"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> OK / ≥100M</span>
           <span id="mapPointsCount" class="text-slate-300 font-medium">0 clientes</span>
         </div>
       </div>
-      <div id="map" class="w-full h-[440px] rounded-lg border border-border z-0"></div>
+      <div id="map" class="w-full h-[460px] rounded-lg border border-border z-0"></div>
     </section>
 
     <!-- Histórico Acumulado (RIPE + Google News / Gemini) -->
@@ -283,6 +290,7 @@
     let ripeProbes = [];
     let allHistoryEvents = [];
     let periodEvents = [];
+    let speedData = { ookla: { fixed_tiles: [], mobile_tiles: [] } };
     let filteredCache = [];
     let currentPage = 1;
     const PAGE_SIZE = 50;
@@ -296,6 +304,8 @@
     }).addTo(map);
     const markersLayer = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 45 });
     const ripeLayer = L.layerGroup();
+    const speedLayer = L.layerGroup();
+    map.addLayer(speedLayer);
     map.addLayer(markersLayer);
     map.addLayer(ripeLayer);
 
@@ -327,9 +337,10 @@
       errBox.classList.add('hidden');
 
       try {
-        const [outRes, histRes] = await Promise.all([
+        const [outRes, histRes, spdRes] = await Promise.all([
           fetch('./outages.json?t=' + Date.now()),
-          fetch('./history.json?t=' + Date.now())
+          fetch('./history.json?t=' + Date.now()),
+          fetch('./speed_data.json?t=' + Date.now())
         ]);
 
         if (!outRes.ok) throw new Error(`outages.json HTTP ${outRes.status}`);
@@ -342,9 +353,6 @@
         document.getElementById('kpiRipeProbes').textContent = rs.total_probes ?? ripeProbes.length;
         document.getElementById('kpiRipeSub').textContent = `${rs.connected ?? 0} ligadas / ${rs.disconnected ?? 0} offline`;
 
-        const activeOut = outages.filter(o => !o.date_end).length;
-        document.getElementById('kpiOutagesSub').textContent = `${outages.length} Radar (${activeOut} ativas)`;
-
         const updated = outData.updated_at ? new Date(outData.updated_at).toLocaleString('pt-PT') : '—';
         document.getElementById('lastUpdated').textContent = `Última recolha: ${updated}`;
 
@@ -355,13 +363,25 @@
           allHistoryEvents = [];
         }
 
+        if (spdRes.ok) {
+          speedData = await spdRes.json();
+          const ok = speedData.ookla || {};
+          const totalTiles = (ok.fixed_count || 0) + (ok.mobile_count || 0);
+          document.getElementById('kpiOoklaCount').textContent = totalTiles.toLocaleString('pt-PT');
+          document.getElementById('kpiOoklaSub').textContent = `${ok.fixed_count || 0} fixa / ${ok.mobile_count || 0} móvel (${ok.fixed_quarter || ok.mobile_quarter || '—'})`;
+        } else {
+          speedData = { ookla: { fixed_tiles: [], mobile_tiles: [] } };
+          document.getElementById('kpiOoklaCount').textContent = '0';
+          document.getElementById('kpiOoklaSub').textContent = 'Sem speed_data.json';
+        }
+
         if (outData.errors && outData.errors.length > 0) {
           errBox.textContent = 'Avisos na recolha: ' + outData.errors.join(' | ');
           errBox.classList.remove('hidden');
           statusEl.textContent = 'Ligado com avisos';
           statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700';
         } else {
-          statusEl.textContent = 'Radar + RIPE + IA Sincronizados';
+          statusEl.textContent = 'Radar + RIPE + IA + Ookla OK';
           statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700';
         }
       } catch (e) {
@@ -390,11 +410,47 @@
       periodEvents = getFilteredPeriodEvents();
       const daysLabel = document.getElementById('timeWindowSelect').selectedOptions[0].text;
       document.getElementById('historyTitle').textContent = `Histórico de Avarias (${daysLabel})`;
-      document.getElementById('kpiHistoryEvents').textContent = periodEvents.length.toLocaleString('pt-PT');
 
       renderHistory();
       renderRipeLayer();
+      renderSpeedLayer();
       resetAndRender();
+    }
+
+    function renderSpeedLayer() {
+      speedLayer.clearLayers();
+      const showFixed = document.getElementById('showOoklaFixed').checked;
+      const showMobile = document.getElementById('showOoklaMobile').checked;
+      const ok = speedData.ookla || {};
+
+      const drawTiles = (tiles, label) => {
+        (tiles || []).forEach(t => {
+          let color = '#34d399'; // >= 100 Mbps
+          if (t.d_mbps < 30) color = '#f43f5e';
+          else if (t.d_mbps < 100) color = '#fbbf24';
+
+          const circle = L.circle([t.lat, t.lon], {
+            radius: 380,
+            color: color,
+            weight: 0.5,
+            fillColor: color,
+            fillOpacity: 0.35
+          });
+          circle.bindPopup(`
+            <div style="min-width:170px;font-size:12px;line-height:1.45;">
+              <div style="font-weight:700;color:#fff;">Ookla ${label}</div>
+              <div><b>Download:</b> <span style="color:${color};font-weight:700;">${t.d_mbps} Mbps</span></div>
+              <div><b>Upload:</b> ${t.u_mbps} Mbps</div>
+              <div><b>Latência:</b> ${t.lat_ms} ms</div>
+              <div><b>Testes:</b> ${t.tests}</div>
+            </div>
+          `);
+          speedLayer.addLayer(circle);
+        });
+      };
+
+      if (showFixed) drawTiles(ok.fixed_tiles, 'Rede Fixa');
+      if (showMobile) drawTiles(ok.mobile_tiles, 'Rede Móvel');
     }
 
     function renderHistory() {
@@ -546,15 +602,11 @@
       if (agents.includes(currentA)) aSel.value = currentA;
     }
 
-    // Cálculo baseado EXCLUSIVAMENTE em avarias reais (zero pontuação artificial)
     function evaluateRealIncidents(row) {
       const isCliente = row.status === 'CLIENTE';
-      const opKey = isCliente ? 'NOS' : row.operador;
-
       let totalIncidents = 0;
       const details = [];
 
-      // 1. Avarias no Concelho (exato) ou no Distrito
       const concelhoHits = (row.concelho && row.concelho !== "—")
         ? periodEvents.filter(ev => {
             const evC = (ev.concelho || "").toUpperCase();
@@ -567,7 +619,7 @@
       const distritoHits = periodEvents.filter(ev => {
         const evD = (ev.distrito || "").toUpperCase();
         const evC = (ev.concelho || "").toUpperCase();
-        if (!evD || evD !== row.distrito || evC) return false; // só conta se o evento não especificou concelho
+        if (!evD || evD !== row.distrito || evC) return false;
         const evOp = (ev.operator || "").toUpperCase();
         return isCliente ? (evOp === "NOS" || evOp === "DESCONHECIDO") : (evOp !== "NOS");
       }).length;
@@ -581,7 +633,6 @@
         details.push(`${distritoHits} avaria(s) em ${row.distrito}`);
       }
 
-      // 2. Queda ativa Cloudflare Radar (nível nacional)
       const activeRadar = outages.filter(o => {
         if (o.date_end) return false;
         const oOp = (o.operator || "").toUpperCase();
@@ -703,7 +754,6 @@
       document.getElementById('kpiRevenueTotal').textContent = `Total filtrado: €${revTotal.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
       document.getElementById('filterSummary').textContent = `${total.toLocaleString('pt-PT')} registos correspondem aos filtros`;
 
-      // Gráfico 1: Avarias reais por distrito no período
       const outMap = {};
       periodEvents.forEach(ev => {
         const d = (ev.distrito || 'NACIONAL').toUpperCase();
@@ -734,7 +784,6 @@
         }
       });
 
-      // Gráfico 2: Receita L2B por distrito
       const revMap = {};
       filteredCache.forEach(r => {
         revMap[r.distrito] = (revMap[r.distrito] || 0) + r.receita;
@@ -825,7 +874,7 @@
       const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'carteira_avarias_reais.csv';
+      a.download = 'carteira_avarias_e_velocidade.csv';
       a.click();
     }
 
@@ -833,4 +882,3 @@
   </script>
 </body>
 </html>
-
