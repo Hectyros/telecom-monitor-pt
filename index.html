@@ -7,6 +7,14 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Leaflet + MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -21,6 +29,14 @@
       }
     }
   </script>
+  <style>
+    .leaflet-container { background: #0f172a; font-family: inherit; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #111827;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+  </style>
 </head>
 <body class="bg-bg text-slate-100 min-h-screen font-sans antialiased">
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -30,7 +46,7 @@
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
         <p class="text-sm text-slate-400">
-          Cloudflare Radar (ASNs PT) + Base ANACOM + Carteira NOS / Prospects (processamento local)
+          Cloudflare Radar (ASNs PT) + Base ANACOM + Mapa & Carteira NOS / Prospects (processamento local)
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -72,6 +88,20 @@
         <div id="kpiOutages" class="text-2xl font-bold text-sky-400 mt-1">0</div>
         <div id="kpiActiveOutages" class="text-xs text-slate-500 mt-1">0 em curso</div>
       </div>
+    </section>
+
+    <!-- Mapa Geográfico Interativo -->
+    <section class="bg-card border border-border rounded-xl p-4 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h2 class="text-sm font-semibold text-white">Mapa Geográfico da Carteira (Sincronizado com Filtros)</h2>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Elevado (≥60)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Médio (35–59)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Baixo (&lt;35)</span>
+          <span id="mapPointsCount" class="text-slate-300 font-medium">0 pontos válidos</span>
+        </div>
+      </div>
+      <div id="map" class="w-full h-[420px] rounded-lg border border-border z-0"></div>
     </section>
 
     <!-- Incidentes Reais (Cloudflare Radar) -->
@@ -224,7 +254,9 @@
         agente: "Guimasete",
         receita: 185.00,
         permanencia: 10,
-        rgu_if: 1
+        rgu_if: 1,
+        lat: 39.7436,
+        lon: -8.8071
       },
       {
         nif: "509876543",
@@ -237,20 +269,24 @@
         agente: "GIZZ",
         receita: 0,
         permanencia: null,
-        rgu_if: 0
+        rgu_if: 0,
+        lat: 38.6190,
+        lon: -9.1891
       },
       {
         nif: "505555111",
         empresa: "Demo — Armazém Tejo Lda",
         status: "CLIENTE",
         operador: "NOS",
-        distrito: "SETÚBAL",
-        concelho: "ALMADA",
-        cp: "2800-000",
+        distrito: "LISBOA",
+        concelho: "CASCAIS",
+        cp: "2785-293",
         agente: "Torangis",
         receita: 310.50,
         permanencia: 22,
-        rgu_if: 2
+        rgu_if: 2,
+        lat: 38.7355,
+        lon: -9.3371
       }
     ];
 
@@ -260,6 +296,15 @@
     const PAGE_SIZE = 50;
     let districtChart = null;
     let revenueChart = null;
+
+    // Inicializar Mapa Leaflet
+    const map = L.map('map', { zoomControl: true }).setView([39.6, -8.0], 7);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      maxZoom: 18
+    }).addTo(map);
+    const markersLayer = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 45 });
+    map.addLayer(markersLayer);
 
     function normalizeDistrict(val) {
       let d = String(val || "").trim().toUpperCase();
@@ -279,7 +324,7 @@
     function parseOptionalInt(val) {
       if (val === null || val === undefined || val === "") return null;
       const num = parseInt(String(val).replace(",", "."), 10);
-      if (isNaN(num) || num < 0) return null; // Ignora anomalias como -97
+      if (isNaN(num) || num < 0) return null;
       return num;
     }
 
@@ -389,7 +434,9 @@
               agente: String(get("AGENTE", "Agente", "agente")).trim() || "—",
               receita: parseNumber(get("Mensalidade L2B", "receita", "mensalidade")),
               permanencia: parseOptionalInt(get("Meses Permanência", "permanencia")),
-              rgu_if: parseNumber(get("RGU_IF", "rgu_if"))
+              rgu_if: parseNumber(get("RGU_IF", "rgu_if")),
+              lat: parseNumber(get("Latitude", "latitude", "Lat", "lat")),
+              lon: parseNumber(get("Longitude", "longitude", "Lon", "lon"))
             };
           });
 
@@ -429,7 +476,6 @@
       score += distWeight;
       if (distWeight >= 14) factors.push(`Zona ${row.distrito}`);
 
-      // Para prospects ("OUTRO"), qualquer falha ativa de concorrente (MEO/Vodafone/DIGI) conta como oportunidade
       const relevantOutages = opKey === "OUTRO"
         ? outages.filter(o => (o.operator || "").toUpperCase() !== "NOS")
         : outages.filter(o => (o.operator || "").toUpperCase() === opKey);
@@ -492,7 +538,52 @@
         .sort((a, b) => b.score - a.score || b.receita - a.receita);
 
       renderKPIsAndCharts();
+      renderMap();
       renderTablePage();
+    }
+
+    function renderMap() {
+      markersLayer.clearLayers();
+      const markers = [];
+
+      for (const r of filteredCache) {
+        if (!r.lat || !r.lon || (r.lat === 0 && r.lon === 0)) continue;
+        // Limitar ao território de Portugal (Continental e Ilhas)
+        if (r.lat < 32 || r.lat > 43 || r.lon < -32 || r.lon > -5) continue;
+
+        let color = '#34d399';
+        if (r.score >= 60) color = '#f43f5e';
+        else if (r.score >= 35) color = '#fbbf24';
+
+        const marker = L.circleMarker([r.lat, r.lon], {
+          radius: 6,
+          fillColor: color,
+          color: '#0b0f19',
+          weight: 1.5,
+          opacity: 1,
+          fillOpacity: 0.9
+        });
+
+        marker.bindPopup(`
+          <div style="min-width:190px;font-size:12px;line-height:1.45;">
+            <div style="font-weight:700;color:#fff;margin-bottom:2px;">${r.empresa}</div>
+            <div style="color:#94a3b8;font-size:11px;margin-bottom:6px;">NIF: ${r.nif} • ${r.status} (${r.operador})</div>
+            <div><b>Local:</b> ${r.concelho}, ${r.distrito}</div>
+            <div><b>L2B:</b> ${r.receita > 0 ? '€' + r.receita.toFixed(2) : '—'} | <b>IF:</b> ${r.rgu_if > 0 ? r.rgu_if : 'Não'}</div>
+            <div><b>Perm.:</b> ${r.permanencia !== null ? r.permanencia + ' meses' : '—'}</div>
+            <div style="margin-top:4px;"><b>Score Risco:</b> <span style="color:${color};font-weight:700;">${r.score} / 100</span></div>
+          </div>
+        `);
+
+        markers.push(marker);
+      }
+
+      markersLayer.addLayers(markers);
+      document.getElementById('mapPointsCount').textContent = `${markers.length.toLocaleString('pt-PT')} pontos válidos`;
+
+      if (markers.length > 0 && markers.length <= 1500) {
+        map.fitBounds(markersLayer.getBounds(), { padding: [30, 30], maxZoom: 12 });
+      }
     }
 
     function renderKPIsAndCharts() {
