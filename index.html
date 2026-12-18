@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitor Telecom PT — Carteira NOS, Radar & Histórico</title>
+  <title>Monitor Telecom PT — Histórico Real de Avarias por Zona</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -43,14 +43,21 @@
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
     <!-- Cabeçalho -->
-    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-border pb-4">
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-border pb-4">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
         <p class="text-sm text-slate-400">
-          Cloudflare Radar + RIPE Atlas + Histórico IA (Google News / Gemini) + Carteira Local
+          Histórico real de avarias por zona (Cloudflare Radar + RIPE Atlas + IA/News) — zero pontuação artificial
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <select id="timeWindowSelect" onchange="renderAll()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-900 text-sky-300 border border-sky-700/70">
+          <option value="30">Último 1 mês (30d)</option>
+          <option value="60" selected>Últimos 2 meses (60d)</option>
+          <option value="90">Últimos 3 meses (90d)</option>
+          <option value="180">Últimos 6 meses (180d)</option>
+          <option value="0">Todo o histórico</option>
+        </select>
         <span id="syncStatus" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
           A sincronizar...
         </span>
@@ -62,7 +69,7 @@
           <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
         </label>
         <button onclick="exportFilteredCSV()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
-          Exportar Filtrados CSV
+          Exportar CSV
         </button>
       </div>
     </header>
@@ -75,12 +82,12 @@
         <div id="kpiDataMode" class="text-xs text-slate-500 mt-1">Carteira de demonstração</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Risco Elevado (≥60)</div>
-        <div id="kpiHighRisk" class="text-2xl font-bold text-rose-400 mt-1">0</div>
-        <div class="text-xs text-slate-500 mt-1">Radar + ANACOM + Hist.</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes Afetados</div>
+        <div id="kpiAffected" class="text-2xl font-bold text-rose-400 mt-1">0</div>
+        <div id="kpiAffectedSub" class="text-xs text-slate-500 mt-1">Em zonas com avarias</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Mensalidade Exposta</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">L2B em Risco (NOS)</div>
         <div id="kpiRevenueAtRisk" class="text-2xl font-bold text-amber-400 mt-1">€0</div>
         <div id="kpiRevenueTotal" class="text-xs text-slate-500 mt-1">Total filtrado: €0</div>
       </div>
@@ -90,7 +97,7 @@
         <div id="kpiRipeSub" class="text-xs text-slate-500 mt-1">0 ligadas / 0 offline</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Histórico (Eventos)</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Avarias no Período</div>
         <div id="kpiHistoryEvents" class="text-2xl font-bold text-purple-400 mt-1">0</div>
         <div id="kpiOutagesSub" class="text-xs text-slate-500 mt-1">0 Radar (7d)</div>
       </div>
@@ -99,15 +106,15 @@
     <!-- Mapa Geográfico Interativo -->
     <section class="bg-card border border-border rounded-xl p-4 space-y-3">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">Mapa Geográfico (Carteira + Sondas RIPE Atlas)</h2>
+        <h2 class="text-sm font-semibold text-white">Mapa Geográfico (Apenas Avarias Reais + Sondas RIPE Atlas)</h2>
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-400">
           <label class="flex items-center gap-1.5 cursor-pointer text-slate-200">
             <input type="checkbox" id="showRipeLayer" checked onchange="renderRipeLayer()" class="rounded border-slate-700 bg-slate-900 text-cyan-500" />
-            Mostrar Sondas RIPE
+            Sondas RIPE
           </label>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Elevado</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Médio</span>
-          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Baixo</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Zona Crítica (≥3 avarias)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Com Avarias (1–2)</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span> Sem Registos</span>
           <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-400 border border-white inline-block"></span> Sonda ON</span>
           <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-orange-500 border border-white inline-block"></span> Sonda OFF</span>
           <span id="mapPointsCount" class="text-slate-300 font-medium">0 clientes</span>
@@ -120,7 +127,7 @@
     <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="bg-card border border-border rounded-xl p-4 space-y-3 lg:col-span-2">
         <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-white">Histórico de Incidentes Detetados (history.json)</h2>
+          <h2 id="historyTitle" class="text-sm font-semibold text-white">Histórico de Avarias no Período</h2>
           <span id="lastUpdated" class="text-xs text-slate-400">—</span>
         </div>
         <div id="outagesErrorBox" class="hidden text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg p-3"></div>
@@ -136,16 +143,16 @@
               </tr>
             </thead>
             <tbody id="historyTableBody" class="divide-y divide-border/60">
-              <tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem eventos no histórico.</td></tr>
+              <tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem avarias registadas neste período.</td></tr>
             </tbody>
           </table>
         </div>
       </div>
 
       <div class="bg-card border border-border rounded-xl p-4 space-y-3">
-        <h2 class="text-sm font-semibold text-white">Zonas com Mais Incidentes (Histórico)</h2>
+        <h2 class="text-sm font-semibold text-white">Zonas com Mais Avarias (Período)</h2>
         <div id="topZonesList" class="space-y-2 text-xs text-slate-400">
-          <p class="py-4 text-center text-slate-500">O histórico acumular-se-á automaticamente ao longo dos dias.</p>
+          <p class="py-4 text-center text-slate-500">Sem zonas com avarias no período selecionado.</p>
         </div>
       </div>
     </section>
@@ -153,11 +160,11 @@
     <!-- Gráficos -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-card border border-border rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-white mb-3">Distribuição por Distrito (Top 10 — Filtro Atual)</h2>
-        <div class="h-64"><canvas id="districtChart"></canvas></div>
+        <h2 class="text-sm font-semibold text-white mb-3">Avarias por Distrito (No Período)</h2>
+        <div class="h-64"><canvas id="districtOutagesChart"></canvas></div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-white mb-3">Receita L2B por Distrito (Top 10 — €)</h2>
+        <h2 class="text-sm font-semibold text-white mb-3">Receita L2B por Distrito (Top 10 — Filtro Atual)</h2>
         <div class="h-64"><canvas id="revenueChart"></canvas></div>
       </div>
     </section>
@@ -166,7 +173,7 @@
     <section class="bg-card border border-border rounded-xl p-4 space-y-4">
       <div class="flex flex-col gap-3">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h2 class="text-sm font-semibold text-white">Carteira de Clientes & Prospects</h2>
+          <h2 class="text-sm font-semibold text-white">Carteira de Clientes & Prospects — Ação Comercial</h2>
           <span id="filterSummary" class="text-xs text-slate-400">A mostrar 0 registos</span>
         </div>
 
@@ -174,10 +181,10 @@
           <input id="searchInput" type="text" placeholder="NIF, Empresa, Concelho ou CP..." oninput="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500 lg:col-span-2" />
 
           <select id="statusFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
-            <option value="CLIENTE" selected>Apenas CLIENTE (NOS)</option>
-            <option value="PROSPECT">Apenas PROSPECT (Outros)</option>
-            <option value="EX-CLIENTE">Apenas EX-CLIENTE</option>
             <option value="">Todos os Status NIF</option>
+            <option value="CLIENTE" selected>Apenas CLIENTE (NOS — Reter)</option>
+            <option value="PROSPECT">Apenas PROSPECT (Angariar)</option>
+            <option value="EX-CLIENTE">Apenas EX-CLIENTE (Recuperar)</option>
           </select>
 
           <select id="districtFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
@@ -188,11 +195,11 @@
             <option value="">Todos os Agentes</option>
           </select>
 
-          <select id="riskFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
-            <option value="">Todos os Riscos</option>
-            <option value="elevado">Risco Elevado (≥60)</option>
-            <option value="medio">Risco Médio (35–59)</option>
-            <option value="baixo">Risco Baixo (&lt;35)</option>
+          <select id="incidentFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="">Todas as Zonas</option>
+            <option value="com_avarias">Apenas Zonas com Avarias (&gt;0)</option>
+            <option value="critica">Apenas Zonas Críticas (≥3 avarias)</option>
+            <option value="sem_avarias">Apenas Zonas Sem Avarias (0)</option>
           </select>
         </div>
 
@@ -219,8 +226,8 @@
               <th class="py-2 pr-3 text-center">IF</th>
               <th class="py-2 pr-3 text-center">Perm.</th>
               <th class="py-2 pr-3 text-right">L2B (€)</th>
-              <th class="py-2 pr-3 text-center">Score</th>
-              <th class="py-2">Fatores de Risco</th>
+              <th class="py-2 pr-3 text-center">Avarias</th>
+              <th class="py-2">Ação / Detalhe</th>
             </tr>
           </thead>
           <tbody id="clientsTableBody" class="divide-y divide-border/60"></tbody>
@@ -239,27 +246,6 @@
   </div>
 
   <script>
-    const ANACOM_OPERATOR_BASE = {
-      "DIGI": 38,
-      "NOS": 30,
-      "MEO": 22,
-      "VODAFONE": 22,
-      "OUTRO": 26
-    };
-
-    const ANACOM_DISTRICT_WEIGHT = {
-      "LEIRIA": 22,
-      "FARO": 15,
-      "SANTARÉM": 15,
-      "LISBOA": 14,
-      "SETÚBAL": 14,
-      "PORTO": 13,
-      "COIMBRA": 12,
-      "BRAGA": 11,
-      "AVEIRO": 11,
-      "VISEU": 10
-    };
-
     let rawRows = [
       {
         nif: "501234567",
@@ -281,43 +267,28 @@
         empresa: "Demo — Logística Sul SA",
         status: "PROSPECT",
         operador: "OUTRO",
-        distrito: "SETÚBAL",
-        concelho: "SEIXAL",
-        cp: "2820-440",
+        distrito: "LISBOA",
+        concelho: "OEIRAS",
+        cp: "2780-000",
         agente: "GIZZ",
         receita: 0,
         permanencia: null,
         rgu_if: 0,
-        lat: 38.6190,
-        lon: -9.1891
-      },
-      {
-        nif: "505555111",
-        empresa: "Demo — Armazém Tejo Lda",
-        status: "CLIENTE",
-        operador: "NOS",
-        distrito: "LISBOA",
-        concelho: "CASCAIS",
-        cp: "2785-293",
-        agente: "Torangis",
-        receita: 310.50,
-        permanencia: 22,
-        rgu_if: 2,
-        lat: 38.7355,
-        lon: -9.3371
+        lat: 38.6910,
+        lon: -9.3100
       }
     ];
 
     let outages = [];
     let ripeProbes = [];
-    let historyEvents = [];
+    let allHistoryEvents = [];
+    let periodEvents = [];
     let filteredCache = [];
     let currentPage = 1;
     const PAGE_SIZE = 50;
-    let districtChart = null;
+    let districtOutagesChart = null;
     let revenueChart = null;
 
-    // Inicializar Mapa Leaflet com OpenStreetMap (sem API Key)
     const map = L.map('map', { zoomControl: true }).setView([39.6, -8.0], 7);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
@@ -379,11 +350,10 @@
 
         if (histRes.ok) {
           const histData = await histRes.json();
-          historyEvents = Array.isArray(histData.events) ? histData.events : [];
+          allHistoryEvents = Array.isArray(histData.events) ? histData.events : [];
         } else {
-          historyEvents = [];
+          allHistoryEvents = [];
         }
-        document.getElementById('kpiHistoryEvents').textContent = historyEvents.length.toLocaleString('pt-PT');
 
         if (outData.errors && outData.errors.length > 0) {
           errBox.textContent = 'Avisos na recolha: ' + outData.errors.join(' | ');
@@ -401,9 +371,29 @@
         errBox.classList.remove('hidden');
       }
 
+      populateFilterDropdowns();
+      renderAll();
+    }
+
+    function getFilteredPeriodEvents() {
+      const days = parseInt(document.getElementById('timeWindowSelect').value, 10);
+      if (!days || days <= 0) return allHistoryEvents;
+      const cutoff = Date.now() - (days * 24 * 60 * 60 * 1000);
+      return allHistoryEvents.filter(ev => {
+        if (!ev.timestamp) return true;
+        const ts = new Date(ev.timestamp).getTime();
+        return isNaN(ts) || ts >= cutoff;
+      });
+    }
+
+    function renderAll() {
+      periodEvents = getFilteredPeriodEvents();
+      const daysLabel = document.getElementById('timeWindowSelect').selectedOptions[0].text;
+      document.getElementById('historyTitle').textContent = `Histórico de Avarias (${daysLabel})`;
+      document.getElementById('kpiHistoryEvents').textContent = periodEvents.length.toLocaleString('pt-PT');
+
       renderHistory();
       renderRipeLayer();
-      populateFilterDropdowns();
       resetAndRender();
     }
 
@@ -411,14 +401,14 @@
       const tbody = document.getElementById('historyTableBody');
       const zonesEl = document.getElementById('topZonesList');
 
-      if (!historyEvents.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem incidentes gravados. O sistema verifica automaticamente de hora a hora.</td></tr>';
-        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Sem zonas com incidentes no histórico até ao momento.</p>';
+      if (!periodEvents.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-500">Ainda sem avarias registadas neste período.</td></tr>';
+        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Sem zonas com avarias no período selecionado.</p>';
         return;
       }
 
-      const sorted = [...historyEvents].reverse();
-      tbody.innerHTML = sorted.slice(0, 100).map(ev => {
+      const sorted = [...periodEvents].reverse();
+      tbody.innerHTML = sorted.slice(0, 120).map(ev => {
         const dt = ev.timestamp ? new Date(ev.timestamp).toLocaleString('pt-PT') : '—';
         const srcBadge = ev.source === 'ripe_atlas'
           ? '<span class="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">RIPE</span>'
@@ -439,7 +429,7 @@
       }).join('');
 
       const zoneCounts = {};
-      historyEvents.forEach(ev => {
+      periodEvents.forEach(ev => {
         const label = ev.freguesia || ev.concelho || ev.distrito;
         if (!label) return;
         const key = `${label} (${ev.operator || 'N/D'})`;
@@ -447,7 +437,7 @@
       });
       const topZones = Object.entries(zoneCounts).sort((a, b) => b[1] - a[1]).slice(0, 8);
       if (!topZones.length) {
-        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Eventos técnicos registados sem nome de concelho/freguesia ainda.</p>';
+        zonesEl.innerHTML = '<p class="py-4 text-center text-slate-500">Eventos sem nome de concelho/freguesia neste período.</p>';
       } else {
         zonesEl.innerHTML = topZones.map(([z, c]) => `
           <div class="flex items-center justify-between bg-slate-900/70 border border-border rounded-lg px-3 py-2">
@@ -556,48 +546,61 @@
       if (agents.includes(currentA)) aSel.value = currentA;
     }
 
-    function calculateRisk(row) {
-      const opKey = ANACOM_OPERATOR_BASE[row.operador] !== undefined ? row.operador : "OUTRO";
-      let score = ANACOM_OPERATOR_BASE[opKey];
-      const factors = [`Base ${opKey}`];
+    // Cálculo baseado EXCLUSIVAMENTE em avarias reais (zero pontuação artificial)
+    function evaluateRealIncidents(row) {
+      const isCliente = row.status === 'CLIENTE';
+      const opKey = isCliente ? 'NOS' : row.operador;
 
-      const distWeight = ANACOM_DISTRICT_WEIGHT[row.distrito] ?? 8;
-      score += distWeight;
-      if (distWeight >= 14) factors.push(`Zona ${row.distrito}`);
+      let totalIncidents = 0;
+      const details = [];
 
-      // Cloudflare Radar
-      const relevantOutages = opKey === "OUTRO"
-        ? outages.filter(o => (o.operator || "").toUpperCase() !== "NOS")
-        : outages.filter(o => (o.operator || "").toUpperCase() === opKey);
+      // 1. Avarias no Concelho (exato) ou no Distrito
+      const concelhoHits = (row.concelho && row.concelho !== "—")
+        ? periodEvents.filter(ev => {
+            const evC = (ev.concelho || "").toUpperCase();
+            if (!evC || evC !== row.concelho) return false;
+            const evOp = (ev.operator || "").toUpperCase();
+            return isCliente ? (evOp === "NOS" || evOp === "DESCONHECIDO") : (evOp !== "NOS");
+          }).length
+        : 0;
 
-      const activeCount = relevantOutages.filter(o => !o.date_end).length;
-      if (activeCount > 0) {
-        score += 35;
-        factors.push(opKey === "OUTRO" ? `${activeCount} falha ativa concorrência` : `${activeCount} falha ativa Radar`);
-      } else if (relevantOutages.length > 0) {
-        score += Math.min(25, relevantOutages.length * 10);
-        factors.push(`${relevantOutages.length} falha(s) 7d`);
+      const distritoHits = periodEvents.filter(ev => {
+        const evD = (ev.distrito || "").toUpperCase();
+        const evC = (ev.concelho || "").toUpperCase();
+        if (!evD || evD !== row.distrito || evC) return false; // só conta se o evento não especificou concelho
+        const evOp = (ev.operator || "").toUpperCase();
+        return isCliente ? (evOp === "NOS" || evOp === "DESCONHECIDO") : (evOp !== "NOS");
+      }).length;
+
+      if (concelhoHits > 0) {
+        totalIncidents += concelhoHits;
+        details.push(`${concelhoHits} avaria(s) em ${row.concelho}`);
+      }
+      if (distritoHits > 0) {
+        totalIncidents += distritoHits;
+        details.push(`${distritoHits} avaria(s) em ${row.distrito}`);
       }
 
-      // Histórico (Google News / Gemini) no concelho
-      if (row.concelho && row.concelho !== "—") {
-        const histHits = historyEvents.filter(ev =>
-          (ev.concelho || "").toUpperCase() === row.concelho &&
-          (opKey === "OUTRO" || (ev.operator || "").toUpperCase() === opKey)
-        ).length;
-        if (histHits > 0) {
-          score += Math.min(20, histHits * 7);
-          factors.push(`${histHits} inc. hist. ${row.concelho}`);
-        }
+      // 2. Queda ativa Cloudflare Radar (nível nacional)
+      const activeRadar = outages.filter(o => {
+        if (o.date_end) return false;
+        const oOp = (o.operator || "").toUpperCase();
+        return isCliente ? oOp === "NOS" : oOp !== "NOS";
+      }).length;
+
+      if (activeRadar > 0) {
+        totalIncidents += activeRadar;
+        details.push(`${activeRadar} falha(s) ativa(s) Radar`);
       }
 
-      if (row.rgu_if > 0) {
-        score += 4;
-        factors.push("Internet Fixa");
+      let actionLabel = "Sem avarias no período";
+      if (totalIncidents > 0) {
+        actionLabel = isCliente
+          ? `Reter Cliente NOS (${details.join(" • ")})`
+          : `Oportunidade Angariação (${details.join(" • ")})`;
       }
 
-      score = Math.min(100, Math.round(score));
-      return { score, factors: factors.join(" • ") };
+      return { incidents: totalIncidents, actionLabel };
     }
 
     function resetAndRender() {
@@ -616,28 +619,28 @@
       const statusF = document.getElementById('statusFilter').value;
       const distF = document.getElementById('districtFilter').value;
       const agentF = document.getElementById('agentFilter').value;
-      const riskF = document.getElementById('riskFilter').value;
+      const incF = document.getElementById('incidentFilter').value;
       const onlyIF = document.getElementById('onlyFixedNet').checked;
       const onlyEOC = document.getElementById('onlyEndOfContract').checked;
 
       filteredCache = rawRows
-        .map(r => ({ ...r, ...calculateRisk(r) }))
+        .map(r => ({ ...r, ...evaluateRealIncidents(r) }))
         .filter(r => {
           if (statusF && r.status !== statusF) return false;
           if (distF && r.distrito !== distF) return false;
           if (agentF && r.agente !== agentF) return false;
           if (onlyIF && !(r.rgu_if > 0)) return false;
           if (onlyEOC && !(r.permanencia !== null && (r.permanencia <= 6 || r.permanencia >= 20))) return false;
-          if (riskF === 'elevado' && r.score < 60) return false;
-          if (riskF === 'medio' && (r.score < 35 || r.score >= 60)) return false;
-          if (riskF === 'baixo' && r.score >= 35) return false;
+          if (incF === 'com_avarias' && r.incidents <= 0) return false;
+          if (incF === 'critica' && r.incidents < 3) return false;
+          if (incF === 'sem_avarias' && r.incidents > 0) return false;
           if (search) {
             const hay = `${r.nif} ${r.empresa} ${r.concelho} ${r.cp} ${r.distrito}`.toLowerCase();
             if (!hay.includes(search)) return false;
           }
           return true;
         })
-        .sort((a, b) => b.score - a.score || b.receita - a.receita);
+        .sort((a, b) => b.incidents - a.incidents || b.receita - a.receita);
 
       renderKPIsAndCharts();
       renderMap();
@@ -653,8 +656,8 @@
         if (r.lat < 32 || r.lat > 43 || r.lon < -32 || r.lon > -5) continue;
 
         let color = '#34d399';
-        if (r.score >= 60) color = '#f43f5e';
-        else if (r.score >= 35) color = '#fbbf24';
+        if (r.incidents >= 3) color = '#f43f5e';
+        else if (r.incidents >= 1) color = '#fbbf24';
 
         const marker = L.circleMarker([r.lat, r.lon], {
           radius: 6,
@@ -666,13 +669,14 @@
         });
 
         marker.bindPopup(`
-          <div style="min-width:190px;font-size:12px;line-height:1.45;">
+          <div style="min-width:200px;font-size:12px;line-height:1.45;">
             <div style="font-weight:700;color:#fff;margin-bottom:2px;">${r.empresa}</div>
-            <div style="color:#94a3b8;font-size:11px;margin-bottom:6px;">NIF: ${r.nif} • ${r.status} (${r.operador})</div>
+            <div style="color:#94a3b8;font-size:11px;margin-bottom:6px;">NIF: ${r.nif} • ${r.status}</div>
             <div><b>Local:</b> ${r.concelho}, ${r.distrito}</div>
             <div><b>L2B:</b> ${r.receita > 0 ? '€' + r.receita.toFixed(2) : '—'} | <b>IF:</b> ${r.rgu_if > 0 ? r.rgu_if : 'Não'}</div>
             <div><b>Perm.:</b> ${r.permanencia !== null ? r.permanencia + ' meses' : '—'}</div>
-            <div style="margin-top:4px;"><b>Score Risco:</b> <span style="color:${color};font-weight:700;">${r.score} / 100</span></div>
+            <div style="margin-top:4px;"><b>Avarias no período:</b> <span style="color:${color};font-weight:700;">${r.incidents}</span></div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">${r.actionLabel}</div>
           </div>
         `);
 
@@ -689,35 +693,33 @@
 
     function renderKPIsAndCharts() {
       const total = filteredCache.length;
-      const highRisk = filteredCache.filter(r => r.score >= 60);
+      const affected = filteredCache.filter(r => r.incidents > 0);
       const revTotal = filteredCache.reduce((s, r) => s + r.receita, 0);
-      const revRisk = highRisk.reduce((s, r) => s + r.receita, 0);
+      const revRisk = affected.filter(r => r.status === 'CLIENTE').reduce((s, r) => s + r.receita, 0);
 
       document.getElementById('kpiTotalClients').textContent = total.toLocaleString('pt-PT');
-      document.getElementById('kpiHighRisk').textContent = highRisk.length.toLocaleString('pt-PT');
+      document.getElementById('kpiAffected').textContent = affected.length.toLocaleString('pt-PT');
       document.getElementById('kpiRevenueAtRisk').textContent = `€${revRisk.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
       document.getElementById('kpiRevenueTotal').textContent = `Total filtrado: €${revTotal.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
       document.getElementById('filterSummary').textContent = `${total.toLocaleString('pt-PT')} registos correspondem aos filtros`;
 
-      const countMap = {};
-      const revMap = {};
-      filteredCache.forEach(r => {
-        countMap[r.distrito] = (countMap[r.distrito] || 0) + 1;
-        revMap[r.distrito] = (revMap[r.distrito] || 0) + r.receita;
+      // Gráfico 1: Avarias reais por distrito no período
+      const outMap = {};
+      periodEvents.forEach(ev => {
+        const d = (ev.distrito || 'NACIONAL').toUpperCase();
+        outMap[d] = (outMap[d] || 0) + 1;
       });
+      const topOut = Object.entries(outMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
-      const topCount = Object.entries(countMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
-      const topRev = Object.entries(revMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
-
-      if (districtChart) districtChart.destroy();
-      districtChart = new Chart(document.getElementById('districtChart'), {
+      if (districtOutagesChart) districtOutagesChart.destroy();
+      districtOutagesChart = new Chart(document.getElementById('districtOutagesChart'), {
         type: 'bar',
         data: {
-          labels: topCount.map(e => e[0]),
+          labels: topOut.length ? topOut.map(e => e[0]) : ['Sem avarias'],
           datasets: [{
-            label: 'Registos',
-            data: topCount.map(e => e[1]),
-            backgroundColor: '#38bdf8',
+            label: 'Avarias',
+            data: topOut.length ? topOut.map(e => e[1]) : [0],
+            backgroundColor: '#f43f5e',
             borderRadius: 6
           }]
         },
@@ -725,12 +727,19 @@
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#1f2937' } },
+            y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: '#1f2937' } },
             x: { ticks: { color: '#94a3b8', maxRotation: 40 }, grid: { display: false } }
           },
           plugins: { legend: { display: false } }
         }
       });
+
+      // Gráfico 2: Receita L2B por distrito
+      const revMap = {};
+      filteredCache.forEach(r => {
+        revMap[r.distrito] = (revMap[r.distrito] || 0) + r.receita;
+      });
+      const topRev = Object.entries(revMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
       if (revenueChart) revenueChart.destroy();
       revenueChart = new Chart(document.getElementById('revenueChart'), {
@@ -773,8 +782,8 @@
 
       tbody.innerHTML = slice.map(r => {
         let badge = 'bg-emerald-950 text-emerald-300 border-emerald-800';
-        if (r.score >= 60) badge = 'bg-rose-950 text-rose-300 border-rose-800';
-        else if (r.score >= 35) badge = 'bg-amber-950 text-amber-300 border-amber-800';
+        if (r.incidents >= 3) badge = 'bg-rose-950 text-rose-300 border-rose-800';
+        else if (r.incidents >= 1) badge = 'bg-amber-950 text-amber-300 border-amber-800';
 
         const statusBadge = r.status === 'CLIENTE'
           ? 'bg-blue-950 text-blue-300 border-blue-800'
@@ -799,9 +808,9 @@
             <td class="py-2 pr-3 text-center text-slate-300">${r.permanencia !== null ? r.permanencia + 'm' : '—'}</td>
             <td class="py-2 pr-3 text-right font-medium text-slate-200">${r.receita > 0 ? '€' + r.receita.toFixed(2) : '—'}</td>
             <td class="py-2 pr-3 text-center">
-              <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badge}">${r.score}</span>
+              <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badge}">${r.incidents}</span>
             </td>
-            <td class="py-2 text-slate-400">${r.factors}</td>
+            <td class="py-2 text-slate-300">${r.actionLabel}</td>
           </tr>
         `;
       }).join('');
@@ -809,14 +818,14 @@
 
     function exportFilteredCSV() {
       if (!filteredCache.length) return;
-      const header = 'NIF;Empresa;Status;Operador;Distrito;Concelho;Codigo_Postal;Agente;RGU_IF;Permanencia_Meses;Mensalidade_L2B;Score_Risco;Fatores';
+      const header = 'NIF;Empresa;Status;Operador;Distrito;Concelho;Codigo_Postal;Agente;RGU_IF;Permanencia_Meses;Mensalidade_L2B;Avarias_Periodo;Acao';
       const rows = filteredCache.map(r =>
-        `${r.nif};"${r.empresa.replace(/"/g, '""')}";${r.status};${r.operador};${r.distrito};${r.concelho};${r.cp};"${r.agente}";${r.rgu_if};${r.permanencia ?? ''};${r.receita.toFixed(2)};${r.score};"${r.factors}"`
+        `${r.nif};"${r.empresa.replace(/"/g, '""')}";${r.status};${r.operador};${r.distrito};${r.concelho};${r.cp};"${r.agente}";${r.rgu_if};${r.permanencia ?? ''};${r.receita.toFixed(2)};${r.incidents};"${r.actionLabel}"`
       );
       const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'carteira_analise_telecom.csv';
+      a.download = 'carteira_avarias_reais.csv';
       a.click();
     }
 
@@ -824,3 +833,4 @@
   </script>
 </body>
 </html>
+
