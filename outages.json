@@ -1,39 +1,12 @@
 {
-  "updated_at": "2026-12-18T16:49:22.798772+00:00",
+  "updated_at": "2026-12-18T16:53:16.351244+00:00",
   "outages": [],
   "ripe_summary": {
-    "total_probes": 97,
+    "total_probes": 82,
     "connected": 71,
     "disconnected": 11
   },
   "ripe_probes": [
-    {
-      "id": 855,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-06-28T08:50:03.423683Z",
-      "lat": 38.8795,
-      "lon": -9.0905
-    },
-    {
-      "id": 3129,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-06-28T08:50:03.151311Z",
-      "lat": 38.7315,
-      "lon": -8.9715
-    },
-    {
-      "id": 24427,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-08-26T13:02:51.111389Z",
-      "lat": 38.7905,
-      "lon": -9.1915
-    },
     {
       "id": 30068,
       "operator": "MEO",
@@ -42,15 +15,6 @@
       "since": "2026-12-15T16:25:18Z",
       "lat": 38.7215,
       "lon": -9.3895
-    },
-    {
-      "id": 31808,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-10-21T08:55:17.076467Z",
-      "lat": 39.7515,
-      "lon": -8.8125
     },
     {
       "id": 33827,
@@ -242,15 +206,6 @@
       "lon": -9.0595
     },
     {
-      "id": 62874,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2026-06-03T12:32:38Z",
-      "lat": 39.3195,
-      "lon": -9.3595
-    },
-    {
       "id": 64051,
       "operator": "MEO",
       "asn": 3243,
@@ -296,42 +251,6 @@
       "lon": -8.6205
     },
     {
-      "id": 1002483,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2025-09-23T19:18:10Z",
-      "lat": 38.7185,
-      "lon": -9.3885
-    },
-    {
-      "id": 1005196,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-06-28T08:50:02.794572Z",
-      "lat": 41.1605,
-      "lon": -8.5885
-    },
-    {
-      "id": 1005219,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2025-02-04T18:11:38Z",
-      "lat": 41.1615,
-      "lon": -8.5925
-    },
-    {
-      "id": 1006864,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2024-12-30T13:38:41.163661Z",
-      "lat": 38.7895,
-      "lon": -9.1895
-    },
-    {
       "id": 1008676,
       "operator": "MEO",
       "asn": 3243,
@@ -357,15 +276,6 @@
       "since": "2026-12-10T06:21:21Z",
       "lat": 37.1015,
       "lon": -7.7325
-    },
-    {
-      "id": 1010251,
-      "operator": "MEO",
-      "asn": 3243,
-      "status": "Written Off",
-      "since": "2025-09-29T11:42:08Z",
-      "lat": 41.1575,
-      "lon": -8.5905
     },
     {
       "id": 1011682,
@@ -701,33 +611,6 @@
       "lon": -9.1425
     },
     {
-      "id": 22337,
-      "operator": "Vodafone",
-      "asn": 12353,
-      "status": "Written Off",
-      "since": "2015-10-13T01:02:59Z",
-      "lat": 38.7105,
-      "lon": -9.1415
-    },
-    {
-      "id": 23923,
-      "operator": "Vodafone",
-      "asn": 12353,
-      "status": "Written Off",
-      "since": "2016-04-04T01:03:24Z",
-      "lat": 41.1785,
-      "lon": -8.6815
-    },
-    {
-      "id": 27062,
-      "operator": "Vodafone",
-      "asn": 12353,
-      "status": "Written Off",
-      "since": "2024-06-28T08:50:03.308573Z",
-      "lat": 38.7085,
-      "lon": -9.1395
-    },
-    {
       "id": 53839,
       "operator": "Vodafone",
       "asn": 12353,
@@ -789,24 +672,6 @@
       "since": "2026-12-17T02:03:53Z",
       "lat": 41.2285,
       "lon": -8.6225
-    },
-    {
-      "id": 1004560,
-      "operator": "Vodafone",
-      "asn": 12353,
-      "status": "Written Off",
-      "since": "2026-08-04T01:21:51Z",
-      "lat": 41.1675,
-      "lon": -8.6295
-    },
-    {
-      "id": 1010353,
-      "operator": "Vodafone",
-      "asn": 12353,
-      "status": "Written Off",
-      "since": "2025-03-20T11:22:30Z",
-      "lat": 41.1285,
-      "lon": -8.6505
     },
     {
       "id": 1011280,
