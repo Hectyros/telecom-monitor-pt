@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Monitor Telecom PT — Quebras de Rede & Carteira</title>
+  <title>Monitor Telecom PT — Carteira NOS & Radar</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -29,7 +30,7 @@
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-white">Monitor Telecom PT</h1>
         <p class="text-sm text-slate-400">
-          Telemetria Cloudflare Radar (ASNs nacionais) + base ANACOM + cruzamento local de carteira
+          Cloudflare Radar (ASNs PT) + Base ANACOM + Carteira NOS / Prospects (processamento local)
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -37,17 +38,14 @@
           A ler outages.json...
         </span>
         <button onclick="loadOutages()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Atualizar Dados
-        </button>
-        <button onclick="downloadTemplate()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
-          Template CSV
+          Atualizar Radar
         </button>
         <label class="text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer transition">
-          Importar Carteira CSV
-          <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="handleCSVUpload(event)" />
+          Importar Excel / CSV
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
         </label>
-        <button onclick="exportRiskCSV()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
-          Exportar Risco CSV
+        <button onclick="exportFilteredCSV()" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition">
+          Exportar Filtrados CSV
         </button>
       </div>
     </header>
@@ -55,19 +53,19 @@
     <!-- KPIs -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes na Carteira</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Registos (Filtro Atual)</div>
         <div id="kpiTotalClients" class="text-2xl font-bold mt-1">0</div>
         <div id="kpiDataMode" class="text-xs text-slate-500 mt-1">Carteira de demonstração</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Clientes em Risco Elevado</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Risco Elevado (≥60)</div>
         <div id="kpiHighRisk" class="text-2xl font-bold text-rose-400 mt-1">0</div>
-        <div class="text-xs text-slate-500 mt-1">Score ≥ 60 / 100</div>
+        <div id="kpiHighRiskSub" class="text-xs text-slate-500 mt-1">Com base em Radar + ANACOM</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <div class="text-xs text-slate-400 uppercase tracking-wider">Receita Mensal Exposta</div>
+        <div class="text-xs text-slate-400 uppercase tracking-wider">Mensalidade L2B Exposta</div>
         <div id="kpiRevenueAtRisk" class="text-2xl font-bold text-amber-400 mt-1">€0</div>
-        <div class="text-xs text-slate-500 mt-1">Soma dos clientes em risco elevado</div>
+        <div id="kpiRevenueTotal" class="text-xs text-slate-500 mt-1">Total filtrado: €0</div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
         <div class="text-xs text-slate-400 uppercase tracking-wider">Incidentes Radar (7 dias)</div>
@@ -105,34 +103,59 @@
     <!-- Gráficos -->
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div class="bg-card border border-border rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-white mb-3">Risco Médio por Operador</h2>
-        <div class="h-64"><canvas id="operatorChart"></canvas></div>
+        <h2 class="text-sm font-semibold text-white mb-3">Distribuição por Distrito (Top 10 — Filtro Atual)</h2>
+        <div class="h-64"><canvas id="districtChart"></canvas></div>
       </div>
       <div class="bg-card border border-border rounded-xl p-4">
-        <h2 class="text-sm font-semibold text-white mb-3">Clientes em Risco por Distrito (Top 10)</h2>
-        <div class="h-64"><canvas id="districtChart"></canvas></div>
+        <h2 class="text-sm font-semibold text-white mb-3">Receita L2B por Distrito (Top 10 — €)</h2>
+        <div class="h-64"><canvas id="revenueChart"></canvas></div>
       </div>
     </section>
 
     <!-- Tabela de Carteira -->
-    <section class="bg-card border border-border rounded-xl p-4 space-y-3">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <h2 class="text-sm font-semibold text-white">Carteira de Clientes — Cruzamento de Risco</h2>
-        <div class="flex flex-wrap gap-2">
-          <input id="searchInput" type="text" placeholder="Pesquisar cliente ou distrito..." oninput="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500" />
-          <select id="operatorFilter" onchange="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
-            <option value="">Todos os Operadores</option>
-            <option value="MEO">MEO</option>
-            <option value="NOS">NOS</option>
-            <option value="Vodafone">Vodafone</option>
-            <option value="DIGI">DIGI</option>
+    <section class="bg-card border border-border rounded-xl p-4 space-y-4">
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white">Carteira de Clientes & Prospects</h2>
+          <span id="filterSummary" class="text-xs text-slate-400">A mostrar 0 registos</span>
+        </div>
+
+        <!-- Filtros -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+          <input id="searchInput" type="text" placeholder="NIF, Empresa, Concelho ou CP..." oninput="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:outline-none focus:border-blue-500 lg:col-span-2" />
+
+          <select id="statusFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="CLIENTE" selected>Apenas CLIENTE (NOS)</option>
+            <option value="PROSPECT">Apenas PROSPECT (Outros)</option>
+            <option value="EX-CLIENTE">Apenas EX-CLIENTE</option>
+            <option value="">Todos os Status NIF</option>
           </select>
-          <select id="riskFilter" onchange="renderClients()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+
+          <select id="districtFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="">Todos os Distritos</option>
+          </select>
+
+          <select id="agentFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+            <option value="">Todos os Agentes</option>
+          </select>
+
+          <select id="riskFilter" onchange="resetAndRender()" class="text-xs px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
             <option value="">Todos os Riscos</option>
-            <option value="elevado">Elevado (≥60)</option>
-            <option value="medio">Médio (35-59)</option>
-            <option value="baixo">Baixo (&lt;35)</option>
+            <option value="elevado">Risco Elevado (≥60)</option>
+            <option value="medio">Risco Médio (35–59)</option>
+            <option value="baixo">Risco Baixo (&lt;35)</option>
           </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-300">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="onlyFixedNet" onchange="resetAndRender()" class="rounded border-slate-700 bg-slate-900 text-blue-600" />
+            Apenas com Internet Fixa (RGU_IF &gt; 0)
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="onlyEndOfContract" onchange="resetAndRender()" class="rounded border-slate-700 bg-slate-900 text-blue-600" />
+            Apenas fidelização ≤ 6 meses ou ≥ 20 meses
+          </label>
         </div>
       </div>
 
@@ -140,59 +163,125 @@
         <table class="w-full text-left text-xs">
           <thead class="text-slate-400 border-b border-border">
             <tr>
-              <th class="py-2 pr-3">Cliente</th>
-              <th class="py-2 pr-3">Operador</th>
-              <th class="py-2 pr-3">Distrito</th>
-              <th class="py-2 pr-3">Serviço</th>
-              <th class="py-2 pr-3 text-right">Mensalidade</th>
-              <th class="py-2 pr-3 text-center">Score Risco</th>
-              <th class="py-2">Fatores</th>
+              <th class="py-2 pr-3">NIF / Empresa</th>
+              <th class="py-2 pr-3">Status / Op.</th>
+              <th class="py-2 pr-3">Localização</th>
+              <th class="py-2 pr-3">Agente</th>
+              <th class="py-2 pr-3 text-center">IF</th>
+              <th class="py-2 pr-3 text-center">Perm.</th>
+              <th class="py-2 pr-3 text-right">L2B (€)</th>
+              <th class="py-2 pr-3 text-center">Score</th>
+              <th class="py-2">Fatores de Risco</th>
             </tr>
           </thead>
           <tbody id="clientsTableBody" class="divide-y divide-border/60"></tbody>
         </table>
+      </div>
+
+      <!-- Paginação -->
+      <div class="flex items-center justify-between pt-2 border-t border-border text-xs">
+        <span id="pageInfo" class="text-slate-400">Página 1 de 1</span>
+        <div class="flex gap-2">
+          <button onclick="changePage(-1)" id="btnPrev" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Anterior</button>
+          <button onclick="changePage(1)" id="btnNext" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40">Seguinte</button>
+        </div>
       </div>
     </section>
 
   </div>
 
   <script>
-    // Base estatística ANACOM (reclamações por 1.000 clientes / peso distrital)
     const ANACOM_OPERATOR_BASE = {
       "DIGI": 38,
       "NOS": 30,
       "MEO": 22,
-      "Vodafone": 22
+      "VODAFONE": 22,
+      "OUTRO": 26
     };
 
     const ANACOM_DISTRICT_WEIGHT = {
-      "Leiria": 22,
-      "Lisboa": 14,
-      "Porto": 13,
-      "Setúbal": 14,
-      "Faro": 15,
-      "Coimbra": 12,
-      "Braga": 11,
-      "Aveiro": 11,
-      "Santarém": 15,
-      "Viseu": 10
+      "LEIRIA": 22,
+      "FARO": 15,
+      "SANTARÉM": 15,
+      "LISBOA": 14,
+      "SETÚBAL": 14,
+      "PORTO": 13,
+      "COIMBRA": 12,
+      "BRAGA": 11,
+      "AVEIRO": 11,
+      "VISEU": 10
     };
 
-    // Carteira de demonstração (substituída ao importar CSV)
-    let clients = [
-      { cliente: "Demo — Clínica Central", operador: "NOS", distrito: "Leiria", servico: "Fibra + Voz", receita: 185 },
-      { cliente: "Demo — Logística Sul", operador: "DIGI", distrito: "Setúbal", servico: "Fibra", receita: 90 },
-      { cliente: "Demo — Hotel Mar Azul", operador: "MEO", distrito: "Faro", servico: "Fibra Empresarial", receita: 420 },
-      { cliente: "Demo — Escritório Norte", operador: "Vodafone", distrito: "Porto", servico: "Fibra", receita: 140 },
-      { cliente: "Demo — Oficina Silva", operador: "NOS", distrito: "Lisboa", servico: "Fibra + TV", receita: 110 },
-      { cliente: "Demo — Farmácia Nova", operador: "MEO", distrito: "Coimbra", servico: "Fibra", receita: 95 },
-      { cliente: "Demo — Padaria Rio", operador: "DIGI", distrito: "Santarém", servico: "Fibra", receita: 65 },
-      { cliente: "Demo — Armazém Tejo", operador: "NOS", distrito: "Setúbal", servico: "Fibra Empresarial", receita: 310 }
+    let rawRows = [
+      {
+        nif: "501234567",
+        empresa: "Demo — Clínica Central Lda",
+        status: "CLIENTE",
+        operador: "NOS",
+        distrito: "LEIRIA",
+        concelho: "LEIRIA",
+        cp: "2400-000",
+        agente: "Guimasete",
+        receita: 185.00,
+        permanencia: 10,
+        rgu_if: 1
+      },
+      {
+        nif: "509876543",
+        empresa: "Demo — Logística Sul SA",
+        status: "PROSPECT",
+        operador: "OUTRO",
+        distrito: "SETÚBAL",
+        concelho: "SEIXAL",
+        cp: "2820-440",
+        agente: "GIZZ",
+        receita: 0,
+        permanencia: null,
+        rgu_if: 0
+      },
+      {
+        nif: "505555111",
+        empresa: "Demo — Armazém Tejo Lda",
+        status: "CLIENTE",
+        operador: "NOS",
+        distrito: "SETÚBAL",
+        concelho: "ALMADA",
+        cp: "2800-000",
+        agente: "Torangis",
+        receita: 310.50,
+        permanencia: 22,
+        rgu_if: 2
+      }
     ];
 
     let outages = [];
-    let operatorChart = null;
+    let filteredCache = [];
+    let currentPage = 1;
+    const PAGE_SIZE = 50;
     let districtChart = null;
+    let revenueChart = null;
+
+    function normalizeDistrict(val) {
+      let d = String(val || "").trim().toUpperCase();
+      if (!d || d === "NAN" || d === "NULL") return "DESCONHECIDO";
+      if (d === "SEIXAL") return "SETÚBAL";
+      return d;
+    }
+
+    function parseNumber(val) {
+      if (val === null || val === undefined || val === "") return 0;
+      if (typeof val === "number") return isNaN(val) ? 0 : val;
+      const cleaned = String(val).replace("€", "").replace(/\s/g, "").replace(",", ".");
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function parseOptionalInt(val) {
+      if (val === null || val === undefined || val === "") return null;
+      const num = parseInt(String(val).replace(",", "."), 10);
+      if (isNaN(num) || num < 0) return null; // Ignora anomalias como -97
+      return num;
+    }
 
     async function loadOutages() {
       const statusEl = document.getElementById('syncStatus');
@@ -201,7 +290,7 @@
 
       try {
         const res = await fetch('./outages.json?t=' + Date.now());
-        if (!res.ok) throw new Error(`HTTP ${res.status} (ainda não correste o GitHub Actions?)`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
         outages = Array.isArray(data.outages) ? data.outages : [];
@@ -221,37 +310,13 @@
         outages = [];
         statusEl.textContent = 'Sem outages.json';
         statusEl.className = 'text-xs px-3 py-1.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700';
-        errBox.textContent = `Não foi possível ler ./outages.json: ${e.message}`;
+        errBox.textContent = `Erro ao ler ./outages.json: ${e.message}`;
         errBox.classList.remove('hidden');
       }
 
       renderOutages();
-      renderAll();
-    }
-
-    function calculateClientRisk(client) {
-      const opKey = Object.keys(ANACOM_OPERATOR_BASE).find(k => k.toLowerCase() === (client.operador || '').trim().toLowerCase()) || 'MEO';
-      let score = ANACOM_OPERATOR_BASE[opKey] || 20;
-      const factors = [`ANACOM ${opKey}`];
-
-      const distWeight = ANACOM_DISTRICT_WEIGHT[client.distrito] ?? 8;
-      score += distWeight;
-      if (distWeight >= 14) factors.push(`Zona ${client.distrito}`);
-
-      const opOutages = outages.filter(o => (o.operator || '').toLowerCase() === opKey.toLowerCase());
-      const activeCount = opOutages.filter(o => !o.date_end).length;
-      const recentCount = opOutages.length;
-
-      if (activeCount > 0) {
-        score += 35;
-        factors.push(`${activeCount} falha ativa Radar`);
-      } else if (recentCount > 0) {
-        score += Math.min(25, recentCount * 10);
-        factors.push(`${recentCount} falha(s) 7d Radar`);
-      }
-
-      score = Math.min(100, Math.round(score));
-      return { score, factors: factors.join(' • '), opKey };
+      populateFilterDropdowns();
+      resetAndRender();
     }
 
     function renderOutages() {
@@ -261,7 +326,7 @@
       document.getElementById('kpiActiveOutages').textContent = `${active} em curso`;
 
       if (outages.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Sem incidentes registados pelo Cloudflare Radar nos últimos 7 dias (excelente sinal ou ainda sem recolha).</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-slate-400">Sem incidentes registados pelo Cloudflare Radar nos últimos 7 dias.</td></tr>';
         return;
       }
 
@@ -284,107 +349,183 @@
       }).join('');
     }
 
-    function renderClients() {
-      const search = document.getElementById('searchInput').value.toLowerCase();
-      const opFilter = document.getElementById('operatorFilter').value.toLowerCase();
-      const riskFilter = document.getElementById('riskFilter').value;
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) }));
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
 
-      const filtered = enriched.filter(c => {
-        if (search && !(c.cliente.toLowerCase().includes(search) || (c.distrito || '').toLowerCase().includes(search))) return false;
-        if (opFilter && c.opKey.toLowerCase() !== opFilter) return false;
-        if (riskFilter === 'elevado' && c.score < 60) return false;
-        if (riskFilter === 'medio' && (c.score < 35 || c.score >= 60)) return false;
-        if (riskFilter === 'baixo' && c.score >= 35) return false;
-        return true;
-      }).sort((a, b) => b.score - a.score);
+          if (!json.length) {
+            alert("O ficheiro parece vazio.");
+            return;
+          }
 
-      const tbody = document.getElementById('clientsTableBody');
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-500">Nenhum cliente encontrado com os filtros atuais.</td></tr>';
-        return;
+          rawRows = json.map((row, idx) => {
+            const get = (...keys) => {
+              for (const k of keys) {
+                if (row[k] !== undefined && row[k] !== "") return row[k];
+              }
+              return "";
+            };
+
+            const statusRaw = String(get("Status NIF", "status", "Status")).trim().toUpperCase() || "CLIENTE";
+            const opRaw = String(get("Operador", "operador")).trim().toUpperCase();
+            const operador = opRaw ? opRaw : (statusRaw === "CLIENTE" ? "NOS" : "OUTRO");
+
+            return {
+              nif: String(get("NIF", "nif")).trim() || `N/D-${idx}`,
+              empresa: String(get("Nome da Empresa", "cliente", "nome", "Empresa")).trim() || "Sem Nome",
+              status: statusRaw,
+              operador: operador,
+              distrito: normalizeDistrict(get("Distrito", "distrito")),
+              concelho: String(get("Concelho", "concelho")).trim().toUpperCase() || "—",
+              cp: String(get("Código Postal", "cp", "codigo_postal")).trim() || "—",
+              agente: String(get("AGENTE", "Agente", "agente")).trim() || "—",
+              receita: parseNumber(get("Mensalidade L2B", "receita", "mensalidade")),
+              permanencia: parseOptionalInt(get("Meses Permanência", "permanencia")),
+              rgu_if: parseNumber(get("RGU_IF", "rgu_if"))
+            };
+          });
+
+          document.getElementById('kpiDataMode').textContent = `${rawRows.length.toLocaleString('pt-PT')} linhas (${file.name})`;
+          populateFilterDropdowns();
+          resetAndRender();
+        } catch (err) {
+          alert("Erro ao ler o ficheiro: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function populateFilterDropdowns() {
+      const districts = [...new Set(rawRows.map(r => r.distrito))].filter(Boolean).sort();
+      const agents = [...new Set(rawRows.map(r => r.agente))].filter(Boolean).sort();
+
+      const dSel = document.getElementById('districtFilter');
+      const currentD = dSel.value;
+      dSel.innerHTML = '<option value="">Todos os Distritos</option>' +
+        districts.map(d => `<option value="${d}">${d}</option>`).join('');
+      if (districts.includes(currentD)) dSel.value = currentD;
+
+      const aSel = document.getElementById('agentFilter');
+      const currentA = aSel.value;
+      aSel.innerHTML = '<option value="">Todos os Agentes</option>' +
+        agents.map(a => `<option value="${a}">${a}</option>`).join('');
+      if (agents.includes(currentA)) aSel.value = currentA;
+    }
+
+    function calculateRisk(row) {
+      const opKey = ANACOM_OPERATOR_BASE[row.operador] !== undefined ? row.operador : "OUTRO";
+      let score = ANACOM_OPERATOR_BASE[opKey];
+      const factors = [`Base ${opKey}`];
+
+      const distWeight = ANACOM_DISTRICT_WEIGHT[row.distrito] ?? 8;
+      score += distWeight;
+      if (distWeight >= 14) factors.push(`Zona ${row.distrito}`);
+
+      // Para prospects ("OUTRO"), qualquer falha ativa de concorrente (MEO/Vodafone/DIGI) conta como oportunidade
+      const relevantOutages = opKey === "OUTRO"
+        ? outages.filter(o => (o.operator || "").toUpperCase() !== "NOS")
+        : outages.filter(o => (o.operator || "").toUpperCase() === opKey);
+
+      const activeCount = relevantOutages.filter(o => !o.date_end).length;
+      if (activeCount > 0) {
+        score += 35;
+        factors.push(opKey === "OUTRO" ? `${activeCount} falha ativa concorrência` : `${activeCount} falha ativa Radar`);
+      } else if (relevantOutages.length > 0) {
+        score += Math.min(25, relevantOutages.length * 10);
+        factors.push(`${relevantOutages.length} falha(s) 7d`);
       }
 
-      tbody.innerHTML = filtered.map(c => {
-        let badgeClass = 'bg-emerald-950 text-emerald-300 border-emerald-800';
-        if (c.score >= 60) badgeClass = 'bg-rose-950 text-rose-300 border-rose-800';
-        else if (c.score >= 35) badgeClass = 'bg-amber-950 text-amber-300 border-amber-800';
+      if (row.rgu_if > 0) {
+        score += 4;
+        factors.push("Internet Fixa");
+      }
 
-        return `
-          <tr class="hover:bg-slate-800/40">
-            <td class="py-2 pr-3 font-medium text-white">${c.cliente}</td>
-            <td class="py-2 pr-3 text-slate-300">${c.opKey}</td>
-            <td class="py-2 pr-3 text-slate-300">${c.distrito || '—'}</td>
-            <td class="py-2 pr-3 text-slate-400">${c.servico || '—'}</td>
-            <td class="py-2 pr-3 text-right text-slate-200">€${Number(c.receita || 0).toFixed(2)}</td>
-            <td class="py-2 pr-3 text-center">
-              <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badgeClass}">${c.score}</span>
-            </td>
-            <td class="py-2 text-slate-400">${c.factors}</td>
-          </tr>
-        `;
-      }).join('');
+      score = Math.min(100, Math.round(score));
+      return { score, factors: factors.join(" • ") };
+    }
+
+    function resetAndRender() {
+      currentPage = 1;
+      applyFiltersAndRender();
+    }
+
+    function changePage(delta) {
+      const totalPages = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
+      currentPage = Math.min(totalPages, Math.max(1, currentPage + delta));
+      renderTablePage();
+    }
+
+    function applyFiltersAndRender() {
+      const search = document.getElementById('searchInput').value.trim().toLowerCase();
+      const statusF = document.getElementById('statusFilter').value;
+      const distF = document.getElementById('districtFilter').value;
+      const agentF = document.getElementById('agentFilter').value;
+      const riskF = document.getElementById('riskFilter').value;
+      const onlyIF = document.getElementById('onlyFixedNet').checked;
+      const onlyEOC = document.getElementById('onlyEndOfContract').checked;
+
+      filteredCache = rawRows
+        .map(r => ({ ...r, ...calculateRisk(r) }))
+        .filter(r => {
+          if (statusF && r.status !== statusF) return false;
+          if (distF && r.distrito !== distF) return false;
+          if (agentF && r.agente !== agentF) return false;
+          if (onlyIF && !(r.rgu_if > 0)) return false;
+          if (onlyEOC && !(r.permanencia !== null && (r.permanencia <= 6 || r.permanencia >= 20))) return false;
+          if (riskF === 'elevado' && r.score < 60) return false;
+          if (riskF === 'medio' && (r.score < 35 || r.score >= 60)) return false;
+          if (riskF === 'baixo' && r.score >= 35) return false;
+          if (search) {
+            const hay = `${r.nif} ${r.empresa} ${r.concelho} ${r.cp} ${r.distrito}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => b.score - a.score || b.receita - a.receita);
+
+      renderKPIsAndCharts();
+      renderTablePage();
     }
 
     function renderKPIsAndCharts() {
-      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) }));
-      const highRisk = enriched.filter(c => c.score >= 60);
-      const revAtRisk = highRisk.reduce((sum, c) => sum + Number(c.receita || 0), 0);
+      const total = filteredCache.length;
+      const highRisk = filteredCache.filter(r => r.score >= 60);
+      const revTotal = filteredCache.reduce((s, r) => s + r.receita, 0);
+      const revRisk = highRisk.reduce((s, r) => s + r.receita, 0);
 
-      document.getElementById('kpiTotalClients').textContent = enriched.length;
-      document.getElementById('kpiHighRisk').textContent = highRisk.length;
-      document.getElementById('kpiRevenueAtRisk').textContent = `€${revAtRisk.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
+      document.getElementById('kpiTotalClients').textContent = total.toLocaleString('pt-PT');
+      document.getElementById('kpiHighRisk').textContent = highRisk.length.toLocaleString('pt-PT');
+      document.getElementById('kpiRevenueAtRisk').textContent = `€${revRisk.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
+      document.getElementById('kpiRevenueTotal').textContent = `Total filtrado: €${revTotal.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}`;
+      document.getElementById('filterSummary').textContent = `${total.toLocaleString('pt-PT')} registos correspondem aos filtros`;
 
-      // Gráfico por Operador
-      const ops = ['MEO', 'NOS', 'Vodafone', 'DIGI'];
-      const avgScores = ops.map(op => {
-        const list = enriched.filter(c => c.opKey === op);
-        if (!list.length) return 0;
-        return Math.round(list.reduce((s, x) => s + x.score, 0) / list.length);
+      const countMap = {};
+      const revMap = {};
+      filteredCache.forEach(r => {
+        countMap[r.distrito] = (countMap[r.distrito] || 0) + 1;
+        revMap[r.distrito] = (revMap[r.distrito] || 0) + r.receita;
       });
 
-      if (operatorChart) operatorChart.destroy();
-      operatorChart = new Chart(document.getElementById('operatorChart'), {
-        type: 'bar',
-        data: {
-          labels: ops,
-          datasets: [{
-            label: 'Score Médio de Risco',
-            data: avgScores,
-            backgroundColor: ['#38bdf8', '#f59e0b', '#f43f5e', '#a855f7'],
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: { beginAtZero: true, max: 100, ticks: { color: '#94a3b8' }, grid: { color: '#1f2937' } },
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
-          },
-          plugins: { legend: { display: false } }
-        }
-      });
-
-      // Gráfico por Distrito
-      const distMap = {};
-      enriched.forEach(c => {
-        const d = c.distrito || 'Outro';
-        if (!distMap[d]) distMap[d] = 0;
-        if (c.score >= 35) distMap[d] += 1;
-      });
-      const distEntries = Object.entries(distMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topCount = Object.entries(countMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topRev = Object.entries(revMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
 
       if (districtChart) districtChart.destroy();
       districtChart = new Chart(document.getElementById('districtChart'), {
         type: 'bar',
         data: {
-          labels: distEntries.map(e => e[0]),
+          labels: topCount.map(e => e[0]),
           datasets: [{
-            label: 'Clientes em Risco Médio/Elevado',
-            data: distEntries.map(e => e[1]),
-            backgroundColor: '#10b981',
+            label: 'Registos',
+            data: topCount.map(e => e[1]),
+            backgroundColor: '#38bdf8',
             borderRadius: 6
           }]
         },
@@ -392,68 +533,98 @@
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { beginAtZero: true, ticks: { precision: 0, color: '#94a3b8' }, grid: { color: '#1f2937' } },
-            x: { ticks: { color: '#94a3b8' }, grid: { display: false } }
+            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#1f2937' } },
+            x: { ticks: { color: '#94a3b8', maxRotation: 40 }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(document.getElementById('revenueChart'), {
+        type: 'bar',
+        data: {
+          labels: topRev.map(e => e[0]),
+          datasets: [{
+            label: 'Receita L2B (€)',
+            data: topRev.map(e => Math.round(e[1])),
+            backgroundColor: '#f59e0b',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: '#1f2937' } },
+            x: { ticks: { color: '#94a3b8', maxRotation: 40 }, grid: { display: false } }
           },
           plugins: { legend: { display: false } }
         }
       });
     }
 
-    function renderAll() {
-      renderKPIsAndCharts();
-      renderClients();
+    function renderTablePage() {
+      const tbody = document.getElementById('clientsTableBody');
+      const totalPages = Math.max(1, Math.ceil(filteredCache.length / PAGE_SIZE));
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const slice = filteredCache.slice(start, start + PAGE_SIZE);
+
+      document.getElementById('pageInfo').textContent = `Página ${currentPage} de ${totalPages} (${filteredCache.length.toLocaleString('pt-PT')} registos)`;
+      document.getElementById('btnPrev').disabled = currentPage <= 1;
+      document.getElementById('btnNext').disabled = currentPage >= totalPages;
+
+      if (slice.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-6 text-center text-slate-500">Sem registos para os filtros selecionados.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = slice.map(r => {
+        let badge = 'bg-emerald-950 text-emerald-300 border-emerald-800';
+        if (r.score >= 60) badge = 'bg-rose-950 text-rose-300 border-rose-800';
+        else if (r.score >= 35) badge = 'bg-amber-950 text-amber-300 border-amber-800';
+
+        const statusBadge = r.status === 'CLIENTE'
+          ? 'bg-blue-950 text-blue-300 border-blue-800'
+          : (r.status === 'PROSPECT' ? 'bg-purple-950 text-purple-300 border-purple-800' : 'bg-slate-800 text-slate-300 border-slate-700');
+
+        return `
+          <tr class="hover:bg-slate-800/40">
+            <td class="py-2 pr-3">
+              <div class="font-medium text-white">${r.empresa}</div>
+              <div class="text-[11px] text-slate-500">NIF: ${r.nif}</div>
+            </td>
+            <td class="py-2 pr-3">
+              <span class="px-2 py-0.5 rounded border text-[11px] ${statusBadge}">${r.status}</span>
+              <div class="text-[11px] text-slate-500 mt-0.5">${r.operador}</div>
+            </td>
+            <td class="py-2 pr-3">
+              <div class="text-slate-200">${r.distrito}</div>
+              <div class="text-[11px] text-slate-500">${r.concelho} • ${r.cp}</div>
+            </td>
+            <td class="py-2 pr-3 text-slate-300">${r.agente}</td>
+            <td class="py-2 pr-3 text-center text-slate-200">${r.rgu_if > 0 ? r.rgu_if : '—'}</td>
+            <td class="py-2 pr-3 text-center text-slate-300">${r.permanencia !== null ? r.permanencia + 'm' : '—'}</td>
+            <td class="py-2 pr-3 text-right font-medium text-slate-200">${r.receita > 0 ? '€' + r.receita.toFixed(2) : '—'}</td>
+            <td class="py-2 pr-3 text-center">
+              <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badge}">${r.score}</span>
+            </td>
+            <td class="py-2 text-slate-400">${r.factors}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
-    function handleCSVUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-        if (lines.length < 2) return;
-        const sep = lines[0].includes(';') ? ';' : ',';
-        const headers = lines[0].split(sep).map(h => h.trim().toLowerCase());
-
-        const parsed = [];
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, ''));
-          const row = {};
-          headers.forEach((h, idx) => row[h] = cols[idx] || '');
-          parsed.push({
-            cliente: row.cliente || row.nome || `Cliente ${i}`,
-            operador: row.operador || 'MEO',
-            distrito: row.distrito || 'Lisboa',
-            servico: row.servico || 'Fibra',
-            receita: parseFloat((row.receita || row.mensalidade || '0').replace(',', '.')) || 0
-          });
-        }
-        if (parsed.length > 0) {
-          clients = parsed;
-          document.getElementById('kpiDataMode').textContent = `Carteira importada (${file.name})`;
-          renderAll();
-        }
-      };
-      reader.readAsText(file, 'UTF-8');
-    }
-
-    function downloadTemplate() {
-      const csv = 'cliente;operador;distrito;servico;receita\nExemplo Empresa Lda;MEO;Setúbal;Fibra;150\nExemplo Loja;NOS;Leiria;Fibra + Voz;120';
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'template_carteira_telecom.csv';
-      a.click();
-    }
-
-    function exportRiskCSV() {
-      const enriched = clients.map(c => ({ ...c, ...calculateClientRisk(c) })).sort((a, b) => b.score - a.score);
-      const header = 'cliente;operador;distrito;servico;receita;score_risco;fatores';
-      const rows = enriched.map(c => `${c.cliente};${c.opKey};${c.distrito};${c.servico};${c.receita};${c.score};"${c.factors}"`);
+    function exportFilteredCSV() {
+      if (!filteredCache.length) return;
+      const header = 'NIF;Empresa;Status;Operador;Distrito;Concelho;Codigo_Postal;Agente;RGU_IF;Permanencia_Meses;Mensalidade_L2B;Score_Risco;Fatores';
+      const rows = filteredCache.map(r =>
+        `${r.nif};"${r.empresa.replace(/"/g, '""')}";${r.status};${r.operador};${r.distrito};${r.concelho};${r.cp};"${r.agente}";${r.rgu_if};${r.permanencia ?? ''};${r.receita.toFixed(2)};${r.score};"${r.factors}"`
+      );
       const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'carteira_risco_telecom.csv';
+      a.download = 'carteira_analise_telecom.csv';
       a.click();
     }
 
