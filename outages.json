@@ -1,0 +1,10 @@
+{
+  "updated_at": "2026-12-18T13:41:01.328422+00:00",
+  "outages": [],
+  "errors": [
+    "MEO (AS3243): HTTP Error 403: Forbidden",
+    "NOS (AS2860): HTTP Error 403: Forbidden",
+    "Vodafone (AS12353): HTTP Error 403: Forbidden",
+    "DIGI (AS210118): HTTP Error 403: Forbidden"
+  ]
+}
