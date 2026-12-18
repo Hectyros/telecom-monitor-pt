@@ -1,5 +1,887 @@
 {
-  "updated_at": "2026-12-18T13:53:37.632969+00:00",
+  "updated_at": "2026-12-18T16:49:00.448330+00:00",
   "outages": [],
-  "errors": []
+  "ripe_summary": {
+    "total_probes": 97,
+    "connected": 71,
+    "disconnected": 11
+  },
+  "ripe_probes": [
+    {
+      "id": 855,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-06-28T08:50:03.423683Z",
+      "lat": 38.8795,
+      "lon": -9.0905
+    },
+    {
+      "id": 3129,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-06-28T08:50:03.151311Z",
+      "lat": 38.7315,
+      "lon": -8.9715
+    },
+    {
+      "id": 24427,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-08-26T13:02:51.111389Z",
+      "lat": 38.7905,
+      "lon": -9.1915
+    },
+    {
+      "id": 30068,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-15T16:25:18Z",
+      "lat": 38.7215,
+      "lon": -9.3895
+    },
+    {
+      "id": 31808,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-10-21T08:55:17.076467Z",
+      "lat": 39.7515,
+      "lon": -8.8125
+    },
+    {
+      "id": 33827,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-10T18:52:52Z",
+      "lat": 38.8705,
+      "lon": -9.0915
+    },
+    {
+      "id": 34432,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Disconnected",
+      "since": "2026-12-09T11:52:02Z",
+      "lat": 41.8685,
+      "lon": -8.8415
+    },
+    {
+      "id": 34538,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Disconnected",
+      "since": "2026-10-06T12:39:57Z",
+      "lat": 38.0115,
+      "lon": -7.8515
+    },
+    {
+      "id": 50252,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-14T04:28:12Z",
+      "lat": 32.6485,
+      "lon": -16.9005
+    },
+    {
+      "id": 50483,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-11-30T12:56:15Z",
+      "lat": 39.4585,
+      "lon": -31.1285
+    },
+    {
+      "id": 50669,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T05:49:55Z",
+      "lat": 41.2415,
+      "lon": -7.3095
+    },
+    {
+      "id": 51133,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-18T16:31:03Z",
+      "lat": 39.4585,
+      "lon": -8.4715
+    },
+    {
+      "id": 51190,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T11:50:04Z",
+      "lat": 38.9775,
+      "lon": -9.0785
+    },
+    {
+      "id": 53089,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-14T09:06:57Z",
+      "lat": 37.5815,
+      "lon": -8.6585
+    },
+    {
+      "id": 53560,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-01T17:27:36Z",
+      "lat": 39.9375,
+      "lon": -8.2095
+    },
+    {
+      "id": 54646,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-15T23:12:45Z",
+      "lat": 38.8005,
+      "lon": -9.1705
+    },
+    {
+      "id": 54701,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T05:37:53Z",
+      "lat": 39.9875,
+      "lon": -7.4425
+    },
+    {
+      "id": 54806,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-17T19:42:36Z",
+      "lat": 38.8205,
+      "lon": -9.1325
+    },
+    {
+      "id": 54843,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Disconnected",
+      "since": "2026-11-30T11:11:46Z",
+      "lat": 41.3585,
+      "lon": -8.5505
+    },
+    {
+      "id": 55757,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-17T16:06:26Z",
+      "lat": 41.2305,
+      "lon": -8.6205
+    },
+    {
+      "id": 60983,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-13T10:04:07Z",
+      "lat": 38.8885,
+      "lon": -9.0485
+    },
+    {
+      "id": 60986,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-08T09:35:02Z",
+      "lat": 41.1305,
+      "lon": -8.6485
+    },
+    {
+      "id": 61083,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-14T21:33:43Z",
+      "lat": 38.7985,
+      "lon": -9.1885
+    },
+    {
+      "id": 61151,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-15T08:10:42Z",
+      "lat": 38.8675,
+      "lon": -9.4005
+    },
+    {
+      "id": 61910,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-17T19:42:23Z",
+      "lat": 38.8175,
+      "lon": -9.1325
+    },
+    {
+      "id": 62771,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T05:48:46Z",
+      "lat": 39.4575,
+      "lon": -9.0595
+    },
+    {
+      "id": 62874,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2026-06-03T12:32:38Z",
+      "lat": 39.3195,
+      "lon": -9.3595
+    },
+    {
+      "id": 64051,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-11-30T12:56:10Z",
+      "lat": 40.1975,
+      "lon": -8.4105
+    },
+    {
+      "id": 65190,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T05:38:27Z",
+      "lat": 38.5775,
+      "lon": -9.1485
+    },
+    {
+      "id": 1000907,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-03T16:26:59Z",
+      "lat": 40.3305,
+      "lon": -7.8325
+    },
+    {
+      "id": 1000911,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-09T17:58:07Z",
+      "lat": 37.0975,
+      "lon": -8.3625
+    },
+    {
+      "id": 1001752,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-09T03:28:18Z",
+      "lat": 41.2285,
+      "lon": -8.6205
+    },
+    {
+      "id": 1002483,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2025-09-23T19:18:10Z",
+      "lat": 38.7185,
+      "lon": -9.3885
+    },
+    {
+      "id": 1005196,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-06-28T08:50:02.794572Z",
+      "lat": 41.1605,
+      "lon": -8.5885
+    },
+    {
+      "id": 1005219,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2025-02-04T18:11:38Z",
+      "lat": 41.1615,
+      "lon": -8.5925
+    },
+    {
+      "id": 1006864,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2024-12-30T13:38:41.163661Z",
+      "lat": 38.7895,
+      "lon": -9.1895
+    },
+    {
+      "id": 1008676,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Disconnected",
+      "since": "2026-09-27T13:42:45Z",
+      "lat": 38.7105,
+      "lon": -9.1695
+    },
+    {
+      "id": 1009183,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T19:08:47Z",
+      "lat": 38.7085,
+      "lon": -9.1385
+    },
+    {
+      "id": 1010208,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-10T06:21:21Z",
+      "lat": 37.1015,
+      "lon": -7.7325
+    },
+    {
+      "id": 1010251,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Written Off",
+      "since": "2025-09-29T11:42:08Z",
+      "lat": 41.1575,
+      "lon": -8.5905
+    },
+    {
+      "id": 1011682,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-17T08:05:36Z",
+      "lat": 38.5185,
+      "lon": -8.8885
+    },
+    {
+      "id": 1013668,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-15T12:30:46Z",
+      "lat": 41.3815,
+      "lon": -8.7595
+    },
+    {
+      "id": 1014255,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-10T06:19:42Z",
+      "lat": 41.1395,
+      "lon": -8.6305
+    },
+    {
+      "id": 1019077,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-13T18:49:40Z",
+      "lat": 38.7105,
+      "lon": -9.1395
+    },
+    {
+      "id": 1019078,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-16T06:51:20Z",
+      "lat": 38.9815,
+      "lon": -8.8095
+    },
+    {
+      "id": 1019697,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2026-12-15T22:49:42Z",
+      "lat": 39.1405,
+      "lon": -8.6885
+    },
+    {
+      "id": 2234,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-13T01:13:15Z",
+      "lat": 38.7895,
+      "lon": -9.3115
+    },
+    {
+      "id": 3131,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-11-30T12:47:14Z",
+      "lat": 40.1575,
+      "lon": -8.1115
+    },
+    {
+      "id": 3178,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-16T18:10:52Z",
+      "lat": 38.7715,
+      "lon": -9.0995
+    },
+    {
+      "id": 12162,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-12T22:43:25Z",
+      "lat": 38.8085,
+      "lon": -9.1195
+    },
+    {
+      "id": 16100,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-18T13:30:58Z",
+      "lat": 38.7575,
+      "lon": -9.2825
+    },
+    {
+      "id": 25438,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-11-30T12:55:10Z",
+      "lat": 38.7715,
+      "lon": -9.1015
+    },
+    {
+      "id": 27102,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-16T05:48:08Z",
+      "lat": 40.6385,
+      "lon": -8.6525
+    },
+    {
+      "id": 28492,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-17T08:04:32Z",
+      "lat": 40.1785,
+      "lon": -8.5885
+    },
+    {
+      "id": 33293,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Disconnected",
+      "since": "2026-11-20T17:14:45Z",
+      "lat": 38.7585,
+      "lon": -9.2785
+    },
+    {
+      "id": 50218,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Disconnected",
+      "since": "2026-12-14T20:32:03.458593Z",
+      "lat": 38.7515,
+      "lon": -9.1025
+    },
+    {
+      "id": 52343,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-17T04:08:23Z",
+      "lat": 38.7885,
+      "lon": -9.3105
+    },
+    {
+      "id": 52516,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-15T03:42:03Z",
+      "lat": 38.7205,
+      "lon": -9.3225
+    },
+    {
+      "id": 53533,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-16T13:53:48Z",
+      "lat": 38.7485,
+      "lon": -9.2015
+    },
+    {
+      "id": 53661,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-17T08:10:25Z",
+      "lat": 40.1975,
+      "lon": -8.4095
+    },
+    {
+      "id": 53963,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-11-30T12:41:51Z",
+      "lat": 38.0185,
+      "lon": -7.8695
+    },
+    {
+      "id": 54377,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Disconnected",
+      "since": "2026-09-27T12:00:11Z",
+      "lat": 38.7205,
+      "lon": -9.1395
+    },
+    {
+      "id": 60101,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-07T12:45:28Z",
+      "lat": 41.6275,
+      "lon": -8.1425
+    },
+    {
+      "id": 61454,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-18T00:13:19Z",
+      "lat": 41.1695,
+      "lon": -8.5605
+    },
+    {
+      "id": 64854,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-16T05:38:02Z",
+      "lat": 38.7895,
+      "lon": -9.1905
+    },
+    {
+      "id": 65356,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-17T03:09:45Z",
+      "lat": 38.7605,
+      "lon": -9.2705
+    },
+    {
+      "id": 1000347,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-14T10:16:48Z",
+      "lat": 38.8005,
+      "lon": -9.1605
+    },
+    {
+      "id": 1000422,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-16T09:38:21Z",
+      "lat": 38.7585,
+      "lon": -9.2815
+    },
+    {
+      "id": 1000424,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-14T10:03:07Z",
+      "lat": 38.7695,
+      "lon": -9.1015
+    },
+    {
+      "id": 1000426,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-14T05:00:52Z",
+      "lat": 38.7705,
+      "lon": -9.1015
+    },
+    {
+      "id": 1000430,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Disconnected",
+      "since": "2026-12-09T02:13:55Z",
+      "lat": 38.7675,
+      "lon": -9.1015
+    },
+    {
+      "id": 1000438,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-11-30T12:49:32Z",
+      "lat": 38.7615,
+      "lon": -9.1615
+    },
+    {
+      "id": 1000905,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Connected",
+      "since": "2026-12-18T14:01:19Z",
+      "lat": 38.6495,
+      "lon": -9.0525
+    },
+    {
+      "id": 1001068,
+      "operator": "NOS",
+      "asn": 2860,
+      "status": "Disconnected",
+      "since": "2026-11-15T22:42:10Z",
+      "lat": 39.7515,
+      "lon": -8.8095
+    },
+    {
+      "id": 12983,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-16T05:39:49Z",
+      "lat": 38.7285,
+      "lon": -9.1485
+    },
+    {
+      "id": 16709,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-11-30T12:46:06Z",
+      "lat": 38.8115,
+      "lon": -9.1925
+    },
+    {
+      "id": 22311,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-16T05:50:19Z",
+      "lat": 38.7175,
+      "lon": -9.1425
+    },
+    {
+      "id": 22337,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Written Off",
+      "since": "2015-10-13T01:02:59Z",
+      "lat": 38.7105,
+      "lon": -9.1415
+    },
+    {
+      "id": 23923,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Written Off",
+      "since": "2016-04-04T01:03:24Z",
+      "lat": 41.1785,
+      "lon": -8.6815
+    },
+    {
+      "id": 27062,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Written Off",
+      "since": "2024-06-28T08:50:03.308573Z",
+      "lat": 38.7085,
+      "lon": -9.1395
+    },
+    {
+      "id": 53839,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-16T20:32:39Z",
+      "lat": 41.3615,
+      "lon": -8.7315
+    },
+    {
+      "id": 53990,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Disconnected",
+      "since": "2026-09-23T12:11:52Z",
+      "lat": 40.3475,
+      "lon": -8.5885
+    },
+    {
+      "id": 54690,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-16T05:50:29Z",
+      "lat": 41.1875,
+      "lon": -7.8085
+    },
+    {
+      "id": 54947,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-11T21:16:40Z",
+      "lat": 38.8005,
+      "lon": -9.1605
+    },
+    {
+      "id": 61488,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-11-30T12:45:37Z",
+      "lat": 40.2015,
+      "lon": -8.4085
+    },
+    {
+      "id": 62651,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-09T13:04:32Z",
+      "lat": 40.3875,
+      "lon": -8.3805
+    },
+    {
+      "id": 1004102,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-17T02:03:53Z",
+      "lat": 41.2285,
+      "lon": -8.6225
+    },
+    {
+      "id": 1004560,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Written Off",
+      "since": "2026-08-04T01:21:51Z",
+      "lat": 41.1675,
+      "lon": -8.6295
+    },
+    {
+      "id": 1010353,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Written Off",
+      "since": "2025-03-20T11:22:30Z",
+      "lat": 41.1285,
+      "lon": -8.6505
+    },
+    {
+      "id": 1011280,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-14T22:16:31Z",
+      "lat": 38.6775,
+      "lon": -9.3185
+    },
+    {
+      "id": 1011282,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-14T22:16:58Z",
+      "lat": 38.6785,
+      "lon": -9.3285
+    },
+    {
+      "id": 1014560,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-15T15:51:45Z",
+      "lat": 38.7375,
+      "lon": -9.1495
+    },
+    {
+      "id": 1016645,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Disconnected",
+      "since": "2026-12-15T15:44:34Z",
+      "lat": 38.7095,
+      "lon": -9.1405
+    },
+    {
+      "id": 1016937,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-13T10:30:39Z",
+      "lat": 39.7505,
+      "lon": -8.8115
+    },
+    {
+      "id": 1017992,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-16T11:55:24Z",
+      "lat": 41.1285,
+      "lon": -8.6085
+    },
+    {
+      "id": 1018199,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-11T13:17:31Z",
+      "lat": 40.2615,
+      "lon": -8.4785
+    },
+    {
+      "id": 1019348,
+      "operator": "Vodafone",
+      "asn": 12353,
+      "status": "Connected",
+      "since": "2026-12-04T21:48:55Z",
+      "lat": 38.7115,
+      "lon": -9.1405
+    }
+  ],
+  "errors": [
+    "News/Gemini: HTTP Error 404: Not Found"
+  ]
 }
