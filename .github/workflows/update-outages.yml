@@ -2,11 +2,16 @@ name: Update Cloudflare Radar Outages
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# Os dois workflows fazem push para o mesmo branch: nunca correm em simultâneo.
+concurrency:
+  group: data-push
+  cancel-in-progress: false
 
 jobs:
   update:
@@ -31,4 +36,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add outages.json history.json
-          git diff --cached --quiet || (git commit -m "chore: update outages.json and history.json" && git push)
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: update outages.json and history.json"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

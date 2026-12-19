@@ -2,11 +2,16 @@ name: Update Speed Data (Ookla & ANACOM)
 
 on:
   schedule:
-    - cron: "0 4 * * 0"
+    - cron: "43 4 * * 0"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+# Os dois workflows fazem push para o mesmo branch: nunca correm em simultâneo.
+concurrency:
+  group: data-push
+  cancel-in-progress: false
 
 jobs:
   update-speeds:
@@ -33,4 +38,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add speed_data.json
-          git diff --cached --quiet || (git commit -m "chore: update speed_data.json" && git push)
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: update speed_data.json"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
