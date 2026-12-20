@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-20T16:58:29.298788+00:00",
+  "updated_at": "2026-12-20T20:31:13.428992+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 83,
-    "connected": 71,
-    "disconnected": 12
+    "connected": 70,
+    "disconnected": 13
   },
   "ripe_probes": [
     {
@@ -380,8 +380,8 @@
       "id": 16100,
       "operator": "NOS",
       "asn": 2860,
-      "status": "Connected",
-      "since": "2026-12-18T20:38:15Z",
+      "status": "Disconnected",
+      "since": "2026-12-20T17:40:49Z",
       "lat": 38.7575,
       "lon": -9.2825
     },
