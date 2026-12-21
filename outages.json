@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21T16:47:43.434644+00:00",
+  "updated_at": "2026-12-21T23:28:45.575397+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 84,
@@ -236,8 +236,8 @@
       "id": 1000907,
       "operator": "MEO",
       "asn": 3243,
-      "status": "Connected",
-      "since": "2026-12-21T05:24:23Z",
+      "status": "Disconnected",
+      "since": "2026-12-21T17:37:05Z",
       "lat": 40.3305,
       "lon": -7.8325
     },
@@ -587,8 +587,8 @@
       "id": 1000905,
       "operator": "NOS",
       "asn": 2860,
-      "status": "Disconnected",
-      "since": "2026-12-18T19:30:01Z",
+      "status": "Connected",
+      "since": "2026-12-21T22:14:44Z",
       "lat": 38.6495,
       "lon": -9.0525
     },
