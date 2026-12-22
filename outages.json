@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T13:39:10.927125+00:00",
+  "updated_at": "2026-12-22T20:15:54.104608+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 84,
@@ -525,7 +525,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-14T10:16:48Z",
+      "since": "2026-12-22T17:17:02Z",
       "lat": 38.8005,
       "lon": -9.1605
     },
@@ -543,7 +543,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-14T10:03:07Z",
+      "since": "2026-12-22T16:27:41Z",
       "lat": 38.7695,
       "lon": -9.1015
     },
@@ -764,5 +764,7 @@
       "lon": -9.1405
     }
   ],
-  "errors": []
+  "errors": [
+    "News/Gemini: HTTP Error 429: Too Many Requests"
+  ]
 }
