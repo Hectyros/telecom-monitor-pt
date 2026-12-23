@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22T20:15:54.104608+00:00",
+  "updated_at": "2026-12-23T01:06:56.927096+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 84,
@@ -764,7 +764,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 429: Too Many Requests"
-  ]
+  "errors": []
 }
