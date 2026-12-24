@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T09:55:47.429921+00:00",
+  "updated_at": "2026-12-24T17:06:23.949426+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 83,
@@ -21,7 +21,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-10T18:52:52Z",
+      "since": "2026-12-24T13:40:54Z",
       "lat": 38.8705,
       "lon": -9.0915
     },
@@ -714,7 +714,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-24T09:39:08Z",
+      "since": "2026-12-24T17:00:31Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
