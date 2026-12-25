@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24T22:34:41.706379+00:00",
+  "updated_at": "2026-12-25T02:55:17.630764+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 83,
@@ -714,7 +714,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-24T22:31:42Z",
+      "since": "2026-12-25T02:51:16Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
