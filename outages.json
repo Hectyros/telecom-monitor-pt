@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-26T09:30:35.169997+00:00",
+  "updated_at": "2026-12-26T16:03:40.665267+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 83,
@@ -498,7 +498,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-18T00:13:19Z",
+      "since": "2026-12-26T12:37:40Z",
       "lat": 41.1695,
       "lon": -8.5605
     },
@@ -588,7 +588,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-26T06:22:44Z",
+      "since": "2026-12-26T14:27:39Z",
       "lat": 38.6495,
       "lon": -9.0525
     },
@@ -714,7 +714,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-26T09:13:21Z",
+      "since": "2026-12-26T15:38:17Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
