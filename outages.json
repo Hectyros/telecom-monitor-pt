@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-25T22:34:20.685823+00:00",
+  "updated_at": "2026-12-26T02:47:51.495665+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 83,
-    "connected": 73,
-    "disconnected": 10
+    "connected": 72,
+    "disconnected": 11
   },
   "ripe_probes": [
     {
@@ -713,8 +713,8 @@
       "id": 1016645,
       "operator": "Vodafone",
       "asn": 12353,
-      "status": "Connected",
-      "since": "2026-12-25T22:33:10Z",
+      "status": "Disconnected",
+      "since": "2026-12-26T02:45:02Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
@@ -755,7 +755,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 503: Service Unavailable"
-  ]
+  "errors": []
 }
