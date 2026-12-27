@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-27T14:16:24.769721+00:00",
+  "updated_at": "2026-12-27T19:28:26.367586+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 81,
@@ -309,7 +309,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-27T07:46:44Z",
+      "since": "2026-12-27T14:31:54Z",
       "lat": 38.7105,
       "lon": -9.1395
     },
@@ -696,7 +696,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-27T14:13:31Z",
+      "since": "2026-12-27T19:26:14Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
@@ -737,7 +737,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 503: Service Unavailable"
-  ]
+  "errors": []
 }
