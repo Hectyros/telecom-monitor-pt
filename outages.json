@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-29T07:55:56.756634+00:00",
+  "updated_at": "2026-12-29T16:18:30.254201+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 81,
-    "connected": 72,
-    "disconnected": 9
+    "connected": 71,
+    "disconnected": 10
   },
   "ripe_probes": [
     {
@@ -48,7 +48,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-14T04:28:12Z",
+      "since": "2026-12-29T13:58:03Z",
       "lat": 32.6485,
       "lon": -16.9005
     },
@@ -75,7 +75,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-18T16:31:03Z",
+      "since": "2026-12-29T14:59:54Z",
       "lat": 39.4585,
       "lon": -8.4715
     },
@@ -156,7 +156,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-28T16:15:32Z",
+      "since": "2026-12-29T11:16:50Z",
       "lat": 41.2305,
       "lon": -8.6205
     },
@@ -174,7 +174,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-28T19:11:53Z",
+      "since": "2026-12-29T15:46:39Z",
       "lat": 41.1305,
       "lon": -8.6485
     },
@@ -326,8 +326,8 @@
       "id": 1019697,
       "operator": "MEO",
       "asn": 3243,
-      "status": "Connected",
-      "since": "2026-12-15T22:49:42Z",
+      "status": "Disconnected",
+      "since": "2026-12-29T12:13:13Z",
       "lat": 39.1405,
       "lon": -8.6885
     },
@@ -669,7 +669,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-14T22:16:31Z",
+      "since": "2026-12-29T14:34:26Z",
       "lat": 38.6775,
       "lon": -9.3185
     },
@@ -696,7 +696,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-29T07:55:01Z",
+      "since": "2026-12-29T16:17:12Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
@@ -737,7 +737,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 429: Too Many Requests"
-  ]
+  "errors": []
 }
