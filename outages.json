@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-30T11:37:32.775928+00:00",
+  "updated_at": "2026-12-30T19:09:43.042992+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 81,
-    "connected": 69,
-    "disconnected": 12
+    "connected": 71,
+    "disconnected": 10
   },
   "ripe_probes": [
     {
@@ -174,7 +174,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-30T10:54:14Z",
+      "since": "2026-12-30T19:06:43Z",
       "lat": 41.1305,
       "lon": -8.6485
     },
@@ -264,7 +264,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-24T09:50:43Z",
+      "since": "2026-12-30T14:50:42Z",
       "lat": 38.7085,
       "lon": -9.1385
     },
@@ -299,8 +299,8 @@
       "id": 1014255,
       "operator": "MEO",
       "asn": 3243,
-      "status": "Disconnected",
-      "since": "2026-12-28T15:37:10Z",
+      "status": "Connected",
+      "since": "2026-12-30T16:38:19Z",
       "lat": 41.1395,
       "lon": -8.6305
     },
@@ -398,8 +398,8 @@
       "id": 28492,
       "operator": "NOS",
       "asn": 2860,
-      "status": "Disconnected",
-      "since": "2026-12-30T04:09:59Z",
+      "status": "Connected",
+      "since": "2026-12-30T19:07:47Z",
       "lat": 40.1785,
       "lon": -8.5885
     },
@@ -696,7 +696,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-30T11:37:28Z",
+      "since": "2026-12-30T19:08:09Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
