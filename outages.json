@@ -1,10 +1,10 @@
 {
-  "updated_at": "2026-12-31T07:45:03.113854+00:00",
+  "updated_at": "2026-12-31T16:03:44.923354+00:00",
   "outages": [],
   "ripe_summary": {
     "total_probes": 82,
-    "connected": 74,
-    "disconnected": 8
+    "connected": 71,
+    "disconnected": 11
   },
   "ripe_probes": [
     {
@@ -173,8 +173,8 @@
       "id": 60986,
       "operator": "MEO",
       "asn": 3243,
-      "status": "Connected",
-      "since": "2026-12-30T19:06:43Z",
+      "status": "Disconnected",
+      "since": "2026-12-31T16:02:18Z",
       "lat": 41.1305,
       "lon": -8.6485
     },
@@ -192,7 +192,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-15T08:10:42Z",
+      "since": "2026-12-31T09:25:11Z",
       "lat": 38.8675,
       "lon": -9.4005
     },
@@ -282,7 +282,7 @@
       "operator": "MEO",
       "asn": 3243,
       "status": "Connected",
-      "since": "2026-12-25T03:06:44Z",
+      "since": "2026-12-31T08:05:52Z",
       "lat": 38.5185,
       "lon": -8.8885
     },
@@ -354,7 +354,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-16T18:10:52Z",
+      "since": "2026-12-31T12:51:41Z",
       "lat": 38.7715,
       "lon": -9.0995
     },
@@ -362,8 +362,8 @@
       "id": 12162,
       "operator": "NOS",
       "asn": 2860,
-      "status": "Connected",
-      "since": "2026-12-12T22:43:25Z",
+      "status": "Disconnected",
+      "since": "2026-12-31T14:56:47Z",
       "lat": 38.8085,
       "lon": -9.1195
     },
@@ -426,7 +426,7 @@
       "operator": "NOS",
       "asn": 2860,
       "status": "Connected",
-      "since": "2026-12-17T04:08:23Z",
+      "since": "2026-12-31T10:43:51Z",
       "lat": 38.7885,
       "lon": -9.3105
     },
@@ -633,7 +633,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-28T01:55:53Z",
+      "since": "2026-12-31T14:52:03Z",
       "lat": 41.1875,
       "lon": -7.8085
     },
@@ -704,8 +704,8 @@
       "id": 1016645,
       "operator": "Vodafone",
       "asn": 12353,
-      "status": "Connected",
-      "since": "2026-12-31T07:42:56Z",
+      "status": "Disconnected",
+      "since": "2026-12-31T13:17:16Z",
       "lat": 38.7095,
       "lon": -9.1405
     },
