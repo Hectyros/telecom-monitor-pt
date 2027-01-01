@@ -1,9 +1,9 @@
 {
-  "updated_at": "2027-01-01T12:16:40.087700+00:00",
+  "updated_at": "2027-01-01T20:42:05.818139+00:00",
   "outages": [],
   "ripe_summary": {
-    "total_probes": 80,
-    "connected": 72,
+    "total_probes": 81,
+    "connected": 73,
     "disconnected": 8
   },
   "ripe_probes": [
@@ -168,6 +168,15 @@
       "since": "2026-12-13T10:04:07Z",
       "lat": 38.8885,
       "lon": -9.0485
+    },
+    {
+      "id": 60986,
+      "operator": "MEO",
+      "asn": 3243,
+      "status": "Connected",
+      "since": "2027-01-01T12:38:48Z",
+      "lat": 41.1305,
+      "lon": -8.6485
     },
     {
       "id": 61083,
@@ -696,7 +705,7 @@
       "operator": "Vodafone",
       "asn": 12353,
       "status": "Connected",
-      "since": "2026-12-23T13:31:43Z",
+      "since": "2027-01-01T14:31:51Z",
       "lat": 39.7505,
       "lon": -8.8115
     },
@@ -728,7 +737,5 @@
       "lon": -9.1405
     }
   ],
-  "errors": [
-    "News/Gemini: HTTP Error 429: Too Many Requests"
-  ]
+  "errors": []
 }
